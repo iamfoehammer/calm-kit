@@ -1,0 +1,3434 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#5b8cff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>Calm Kit</title>
+  <style>
+    :root{
+      --bg1:#5b8cff; --bg2:#7dd3fc; --card:#ffffff; --ink:#0f172a; --muted:#475569;
+      --good:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+      --shadow: 0 10px 30px rgba(2,6,23,.18);
+      --radius: 18px;
+    }
+    /* Calm Mode: lower stimulation (keeps it kid-friendly and readable). */
+    html[data-calm="1"]{
+      --bg1:#6b8bff;
+      --bg2:#b9e6ff;
+      --shadow: 0 6px 16px rgba(2,6,23,.12);
+    }
+    html[data-calm="1"] body{
+      background: linear-gradient(160deg, var(--bg1), var(--bg2));
+    }
+    html[data-calm="1"] .app{backdrop-filter:none}
+
+    /* Dim Mode: helpful for bedtime or bright rooms (still kid-friendly). */
+    html[data-dim="1"]{
+      --bg1:#1e293b;
+      --bg2:#0b1220;
+      --card:#0f172a;
+      --ink:#f8fafc;
+      --muted: rgba(248,250,252,.72);
+      --shadow: 0 10px 26px rgba(0,0,0,.45);
+    }
+    html[data-dim="1"] .tile{ background: rgba(255,255,255,.06); box-shadow: 0 10px 22px rgba(0,0,0,.35); }
+    html[data-dim="1"] .pill{ background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.18); color: var(--ink); }
+    html[data-dim="1"] .pill.active{ background: rgba(125,211,252,.18); border-color: rgba(125,211,252,.45); }
+    html[data-dim="1"] .pill.label{ background: rgba(255,255,255,.10); }
+    html[data-dim="1"] .btn.secondary{ background: rgba(255,255,255,.08); color: var(--ink); }
+    html[data-dim="1"] .btn.danger{ background: rgba(254,226,226,.14); color: #fecaca; }
+    html[data-dim="1"] .card{ background: var(--card); border: 1px solid rgba(255,255,255,.10); }
+    html[data-dim="1"] .sub{ color: rgba(248,250,252,.78); }
+    html[data-dim="1"] footer{ color: rgba(248,250,252,.70); }
+    /* Big Text: easier reading (especially on small screens). */
+    html[data-big="1"] body{ font-size: 18px; }
+    html[data-big="1"] .sub{ font-size: 13px; }
+    html[data-big="1"] h1{ font-size: 20px; }
+    html[data-big="1"] .tile strong{ font-size: 17px; }
+    html[data-big="1"] .big{ font-size: 20px; }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: ui-rounded, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color:var(--ink);
+      font-size:16px;
+      background: radial-gradient(1200px 800px at 20% 10%, rgba(255,255,255,.35), transparent 45%),
+                  linear-gradient(160deg, var(--bg1), var(--bg2));
+      min-height:100vh;
+      display:flex; align-items:center; justify-content:center;
+      padding:18px;
+    }
+    .app{
+      width:min(520px, 100%);
+      background: rgba(255,255,255,.18);
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 24px;
+      padding: 14px;
+      backdrop-filter: blur(10px);
+    }
+    header{display:flex; align-items:center; justify-content:space-between; padding:6px 6px 10px}
+    .title{display:flex; gap:10px; align-items:center}
+    .logo{width:34px;height:34px;border-radius:12px;background:#fff;box-shadow:var(--shadow);display:grid;place-items:center;font-weight:800;color:#2563eb}
+    h1{font-size:18px; margin:0}
+    .sub{font-size:12px; color:rgba(15,23,42,.75); margin-top:2px}
+
+    .card{
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .big{
+      width:100%; border:0; border-radius: 22px;
+      padding: 18px 16px;
+      font-size: 18px; font-weight: 800;
+      background: #1d4ed8; color: #fff;
+      box-shadow: 0 16px 40px rgba(29,78,216,.35);
+      cursor:pointer;
+    }
+    .big.soft{
+      background:#0ea5e9;
+      box-shadow: 0 16px 40px rgba(14,165,233,.28);
+    }
+    .big:active{transform: translateY(1px)}
+
+    .grid{display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:12px}
+    .tile{
+      border:0; border-radius: 18px; padding:14px;
+      background: #f8fafc;
+      box-shadow: 0 8px 18px rgba(2,6,23,.08);
+      cursor:pointer;
+      text-align:left;
+      min-height: 86px;
+    }
+    .tile strong{display:block; font-size:16px}
+    .tile span{display:block; margin-top:4px; color:var(--muted); font-size:12px}
+
+    .row{display:flex; gap:10px; flex-wrap:wrap; margin-top:12px}
+    .pill{border:1px solid #e2e8f0; background:#fff; border-radius: 999px; padding:10px 12px; cursor:pointer; font-weight:700; min-height:48px}
+    .pill.active{ background:#e0f2fe; border-color:#7dd3fc; }
+    .pill.label{cursor:default; user-select:none; pointer-events:none; background:rgba(255,255,255,.75)}
+
+    /* Press-and-hold progress (grownup buttons). */
+    .pill.holding{ position: relative; overflow: hidden; }
+    .pill.holding::after{
+      content:'';
+      position:absolute;
+      inset:0;
+      width: calc(var(--hold-p, 0) * 100%);
+      background: rgba(34,197,94,.14);
+      pointer-events:none;
+    }
+    html[data-dim="1"] .pill.holding::after{ background: rgba(34,197,94,.18); }
+
+    .player{margin-top:12px}
+    .buddy{
+      margin-top:12px;
+      display:grid;
+      place-items:center;
+    }
+    .buddyInner{
+      width: 140px;
+      height: 140px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #dbeafe 55%, #93c5fd 100%);
+      box-shadow: 0 18px 40px rgba(2,6,23,.16);
+      transform: scale(.78);
+      transition: transform .15s linear;
+    }
+    html[data-calm="1"] .buddyInner{ box-shadow: 0 10px 24px rgba(2,6,23,.12); }
+    .buddyText{ margin-top:10px; font-weight:900; color: var(--ink); opacity: .82; }
+    .buddyHint{ margin-top:4px; font-size:12px; color: var(--muted); }
+    .bar{height:12px; background:#e2e8f0; border-radius:999px; overflow:hidden}
+    .fill{height:100%; width:0%; background: linear-gradient(90deg, #22c55e, #60a5fa); transition: width .15s linear}
+    .timeBig{margin-top:10px; font-weight:1000; font-size:34px; text-align:center; letter-spacing:.5px}
+    html[data-big="1"] .timeBig{ font-size: 40px; }
+    .stickerStrip{display:flex; gap:6px; margin-top:10px; flex-wrap:wrap}
+    .stickerDot{width:16px; height:16px; border-radius:999px; display:grid; place-items:center; font-size:12px; font-weight:1000;}
+    .stickerDot.empty{background: rgba(2,6,23,.08); color: rgba(2,6,23,.35)}
+    .stickerDot.full{background: rgba(34,197,94,.20); color: #166534; border: 1px solid rgba(34,197,94,.35)}
+    html[data-dim="1"] .stickerDot.empty{background: rgba(255,255,255,.10); color: rgba(255,255,255,.45)}
+    html[data-dim="1"] .stickerDot.full{background: rgba(34,197,94,.20); color: #bbf7d0; border-color: rgba(34,197,94,.35)}
+    .script{margin-top:12px; font-size:15px; line-height:1.35}
+    .hint{margin-top:8px; color:var(--muted); font-size:12px}
+
+    .controls{display:flex; gap:10px; margin-top:14px; flex-wrap:wrap}
+    .btn{flex:1; min-width: 140px; border:0; border-radius: 14px; padding:12px; font-weight:800; cursor:pointer}
+    .btn.secondary{background:#f1f5f9; color:#0f172a}
+    .btn.primary{background:#22c55e; color:#052e16}
+    .btn.danger{background:#fee2e2; color:#7f1d1d}
+
+    .field{margin-top:10px}
+    .field label{display:block; font-size:12px; color:rgba(15,23,42,.75); font-weight:800; margin-bottom:6px}
+    .field input{
+      width:100%;
+      padding:10px 12px;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      background:#fff;
+      font-weight:700;
+    }
+    .field input:focus-visible{outline:4px solid rgba(29,78,216,.35); outline-offset:2px}
+
+    /* Keyboard + accessibility */
+    :focus{outline:none}
+    :focus-visible{outline:4px solid rgba(29,78,216,.55); outline-offset:3px}
+    .tile:focus-visible,.pill:focus-visible,.big:focus-visible,.btn:focus-visible{box-shadow: 0 0 0 6px rgba(125,211,252,.55), var(--shadow)}
+
+    footer{padding:10px 6px 2px; color:rgba(15,23,42,.65); font-size:11px}
+    a{color:#0f172a}
+
+    @media (prefers-reduced-motion: reduce){
+      .fill{transition:none}
+      .big:active{transform:none}
+      .buddyInner{transition:none}
+    }
+
+    /* Kid-friendly confirm (no scary browser popups). */
+    .modalBackdrop{
+      position:fixed; inset:0;
+      background: rgba(2,6,23,.42);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding: 18px;
+      z-index: 9999;
+    }
+    .modal{
+      width: min(520px, 100%);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 14px;
+      border: 1px solid rgba(15,23,42,.10);
+    }
+    .modalTitle{ font-weight: 1000; font-size: 16px; }
+    .modalText{ margin-top: 8px; line-height: 1.35; color: var(--muted); font-weight: 700; white-space: pre-line; }
+    .modalActions{ display:flex; gap:10px; margin-top: 12px; flex-wrap:wrap; }
+    .modalActions .btn{ min-width: 180px; }
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Calm Kit">
+    <header>
+      <div class="title">
+        <div class="logo" aria-hidden="true">CK</div>
+        <div>
+          <h1>Calm Kit</h1>
+          <div class="sub">Tiny calm-down exercises (kid-friendly)</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end">
+        <button class="pill" id="stickerPill" type="button" aria-label="stickers earned" aria-live="polite" title="What do stickers mean?">Stickers: 0</button>
+        <div class="pill label" id="netPill" role="status" aria-label="network status" aria-live="polite">Online</div>
+        <button class="pill" id="helpHeaderBtn" type="button" title="Get help from a grownup" style="background:#fff7ed; border-color:#fed7aa">Need a grownup</button>
+        <button class="pill" id="resetHeaderBtn" type="button" title="Quick 10-second reset" style="background:#eff6ff; border-color:#bfdbfe">10s reset</button>
+        <button class="pill" id="bedtimeHeaderBtn" type="button" aria-label="Bedtime mode" title="Bedtime mode: dim + calm, no buzzing">🌙 Bedtime</button>
+        <button class="pill" id="settingsBtn" type="button" aria-expanded="false" title="Open settings">Settings</button>
+      </div>
+    </header>
+
+    <div id="settingsPanel" class="card" role="region" aria-label="Settings" style="display:none; margin:0 0 12px; padding:12px">
+      <div class="hint" style="margin:0 0 10px">Settings (these stay on this device)</div>
+      <div class="hint" style="margin:0 0 10px">No logins, no tracking, no messages sent anywhere. Works offline.</div>
+      <div class="row" style="margin-top:0">
+        <button class="pill" id="readAloudBtn" type="button" aria-pressed="false" title="Read the exercise out loud">Read: Off</button>
+        <button class="pill" id="bigTextBtn" type="button" aria-pressed="false" title="Make the words bigger">Text: Normal</button>
+        <button class="pill" id="calmBtn" type="button" aria-pressed="false">Calm: Off</button>
+        <button class="pill" id="dimBtn" type="button" aria-pressed="false" title="Dim the colors (bedtime mode)">Dim: Off</button>
+        <button class="pill" id="buzzBtn" type="button" aria-pressed="true">Buzz: On</button>
+        <button class="pill" id="dingBtn" type="button" aria-pressed="false" title="Play a tiny ding when the timer finishes">Ding: Off</button>
+        <button class="pill" id="installBtn" type="button" style="display:none">Install</button>
+      </div>
+
+      <div class="field" style="margin-top:12px">
+        <label for="grownupName">Grownup helper (optional)</label>
+        <input id="grownupName" inputmode="text" autocomplete="off" maxlength="30" placeholder="Example: Mom, Dad, Grandma, Teacher" />
+        <div class="hint" style="margin-top:6px">This just changes the words on the help screen. Nothing is sent anywhere.</div>
+      </div>
+
+      <div class="field">
+        <label for="grownupWhere">Where to find them (optional)</label>
+        <input id="grownupWhere" inputmode="text" autocomplete="off" maxlength="60" placeholder="Example: in the kitchen, in the living room" />
+      </div>
+    </div>
+
+    <main class="card" id="view" aria-live="polite" aria-atomic="true"></main>
+
+    <footer>
+      <span id="footerTip">Tip: after you install it, it works like an app. Data stays on this device.</span>
+    </footer>
+  </div>
+
+  <!-- In-app confirm dialog (kid-friendly, accessible) -->
+  <div class="modalBackdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalText">
+    <div class="modal">
+      <div class="modalTitle" id="modalTitle">Check</div>
+      <div class="modalText" id="modalText"></div>
+      <div class="modalActions">
+        <button class="btn secondary" id="modalCancel" type="button">Cancel</button>
+        <button class="btn primary" id="modalOk" type="button">OK</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const $ = (sel) => document.querySelector(sel);
+  const view = $('#view');
+  const stickerPill = $('#stickerPill');
+  const netPill = $('#netPill');
+  const STICKER_GOAL = 10;
+
+  function attachHoldToConfirm(btn, {
+    holdMs = 2000,
+    label = '',
+    holdingLabel = 'Keep holding...',
+    onConfirm = () => {},
+  } = {}){
+    if (!btn) return;
+    let holdTimer = null;
+    let started = 0;
+    let raf = null;
+
+    const setProgress = (p) => {
+      try{ btn.style.setProperty('--hold-p', String(Math.max(0, Math.min(1, p)))); }catch{}
+    };
+    const setHoldingUi = (on) => {
+      try{ btn.classList.toggle('holding', !!on); }catch{}
+      if (!on){
+        setProgress(0);
+        try{ btn.style.removeProperty('--hold-p'); }catch{}
+      }
+    };
+
+    const clear = () => {
+      if (holdTimer) clearTimeout(holdTimer);
+      holdTimer = null;
+      started = 0;
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+      btn.textContent = label;
+      setHoldingUi(false);
+    };
+
+    const tick = () => {
+      if (!started) return;
+      const p = (Date.now() - started) / holdMs;
+      setProgress(p);
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+
+    const startHold = (e) => {
+      vib(12);
+      try{ btn.setPointerCapture?.(e.pointerId); }catch{}
+      started = Date.now();
+      btn.textContent = holdingLabel;
+      setHoldingUi(true);
+      setProgress(0);
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(tick);
+      if (holdTimer) clearTimeout(holdTimer);
+      holdTimer = setTimeout(() => {
+        holdTimer = null;
+        if (raf) cancelAnimationFrame(raf);
+        raf = null;
+        btn.textContent = label;
+        setHoldingUi(false);
+        onConfirm?.();
+      }, holdMs);
+    };
+
+    btn.onpointerdown = startHold;
+    btn.onpointerup = () => {
+      if (started && (Date.now() - started < holdMs)) clear();
+    };
+    btn.onpointercancel = clear;
+    btn.onpointerleave = () => {
+      if (holdTimer) clear();
+    };
+    btn.oncontextmenu = (e) => { e.preventDefault(); };
+
+    // Return a cleanup function if the caller ever needs it.
+    return clear;
+  }
+
+  // Simple focus trap for the in-app modal.
+  function trapModalFocus(modalEl){
+    if (!modalEl) return () => {};
+    const selector = [
+      'button:not([disabled])',
+      '[href]',
+      'input:not([disabled])',
+      'select:not([disabled])',
+      'textarea:not([disabled])',
+      '[tabindex]:not([tabindex="-1"])',
+    ].join(',');
+
+    const onKeyDown = (e) => {
+      if (e.key !== 'Tab') return;
+      const focusables = Array.from(modalEl.querySelectorAll(selector))
+        .filter(el => !!(el.offsetWidth || el.offsetHeight || el.getClientRects?.().length));
+      if (!focusables.length){
+        e.preventDefault();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey){
+        if (active === first || !modalEl.contains(active)){
+          e.preventDefault();
+          last.focus();
+        }
+      }else{
+        if (active === last){
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      try{ window.removeEventListener('keydown', onKeyDown, true); }catch{}
+    };
+  }
+
+  // Kid-friendly confirm (no browser popups).
+  function askConfirm(message, okText='OK', cancelText='Cancel', title='Quick check'){
+    return new Promise((resolve) => {
+      const bd = $('#modalBackdrop');
+      const modal = bd?.querySelector?.('.modal');
+      const appRoot = document.querySelector?.('.app');
+      const t = $('#modalTitle');
+      const tx = $('#modalText');
+      const ok = $('#modalOk');
+      const cancel = $('#modalCancel');
+      if (!bd || !t || !tx || !ok || !cancel){
+        // Fallback if something is missing.
+        try{ resolve(!!confirm(message)); }catch{ resolve(false); }
+        return;
+      }
+
+      const prevFocus = document.activeElement;
+      const untrap = trapModalFocus(modal);
+      const prevOverflow = document.body?.style?.overflow;
+
+      t.textContent = title;
+      tx.textContent = String(message || '').trim();
+      ok.textContent = okText;
+      cancel.textContent = cancelText;
+      bd.style.display = 'flex';
+      try{ document.body.style.overflow = 'hidden'; }catch{}
+      // Hide the background app from screen readers while the modal is open.
+      try{ appRoot?.setAttribute?.('aria-hidden','true'); }catch{}
+
+      let done = false;
+      const cleanup = () => {
+        if (done) return;
+        done = true;
+        bd.style.display = 'none';
+        try{ document.body.style.overflow = prevOverflow ?? ''; }catch{}
+        try{ appRoot?.removeAttribute?.('aria-hidden'); }catch{}
+        try{ ok.onclick = null; cancel.onclick = null; }catch{}
+        try{ bd.onclick = null; }catch{}
+        try{ window.removeEventListener('keydown', onKey, true); }catch{}
+        try{ untrap?.(); }catch{}
+        try{ prevFocus?.focus?.(); }catch{}
+      };
+      const finish = (v) => { cleanup(); resolve(!!v); };
+      const onKey = (e) => {
+        if (e.key === 'Escape'){
+          e.preventDefault();
+          finish(false);
+          return;
+        }
+        if (e.key === 'Enter'){
+          e.preventDefault();
+          // If focus is on Cancel, Enter should cancel (avoid accidental OK).
+          const active = document.activeElement;
+          const isCancel = (active === cancel) || (cancel && cancel.contains(active));
+          finish(!isCancel);
+        }
+      };
+
+      ok.onclick = () => { vib(12); finish(true); };
+      cancel.onclick = () => { vib(12); finish(false); };
+      bd.onclick = (e) => {
+        // Tap outside closes.
+        if (e && e.target === bd) finish(false);
+      };
+      window.addEventListener('keydown', onKey, true);
+      setTimeout(() => { try{ ok.focus(); }catch{} }, 0);
+    });
+  }
+
+  // Kid-friendly info dialog (no scary browser popups).
+  function showMessage(message, okText='OK', title='Heads up'){
+    return new Promise((resolve) => {
+      const bd = $('#modalBackdrop');
+      const modal = bd?.querySelector?.('.modal');
+      const appRoot = document.querySelector?.('.app');
+      const t = $('#modalTitle');
+      const tx = $('#modalText');
+      const ok = $('#modalOk');
+      const cancel = $('#modalCancel');
+      if (!bd || !t || !tx || !ok || !cancel){
+        // Fallback if something is missing.
+        try{ alert(String(message || '')); }catch{}
+        resolve();
+        return;
+      }
+
+      const prevFocus = document.activeElement;
+      const untrap = trapModalFocus(modal);
+      const prevOverflow = document.body?.style?.overflow;
+
+      t.textContent = title;
+      tx.textContent = String(message || '').trim();
+      ok.textContent = okText;
+      // Hide cancel for info-only.
+      cancel.style.display = 'none';
+      bd.style.display = 'flex';
+      try{ document.body.style.overflow = 'hidden'; }catch{}
+      try{ appRoot?.setAttribute?.('aria-hidden','true'); }catch{}
+
+      let done = false;
+      const cleanup = () => {
+        if (done) return;
+        done = true;
+        bd.style.display = 'none';
+        cancel.style.display = '';
+        try{ document.body.style.overflow = prevOverflow ?? ''; }catch{}
+        try{ appRoot?.removeAttribute?.('aria-hidden'); }catch{}
+        try{ ok.onclick = null; cancel.onclick = null; }catch{}
+        try{ bd.onclick = null; }catch{}
+        try{ window.removeEventListener('keydown', onKey, true); }catch{}
+        try{ untrap?.(); }catch{}
+        try{ prevFocus?.focus?.(); }catch{}
+      };
+      const finish = () => { cleanup(); resolve(); };
+      const onKey = (e) => {
+        if (e.key === 'Escape' || e.key === 'Enter'){ e.preventDefault(); finish(); }
+      };
+
+      ok.onclick = () => { vib(12); finish(); };
+      // Tap outside closes.
+      bd.onclick = (e) => { if (e && e.target === bd) finish(); };
+      window.addEventListener('keydown', onKey, true);
+      setTimeout(() => { try{ ok.focus(); }catch{} }, 0);
+    });
+  }
+  function syncStickerPill(){
+    if (!stickerPill) return;
+    const n = state.completed || 0;
+    const progress = n % STICKER_GOAL;
+    // If we are exactly on a prize boundary (10, 20, ...), the next prize is still 10 away.
+    const toNext = (progress === 0) ? STICKER_GOAL : (STICKER_GOAL - progress);
+
+    // Keep the header compact (small screens), but keep the full meaning for screen readers.
+    stickerPill.textContent = `⭐ ${n}`;
+    stickerPill.setAttribute('aria-label', `Stickers earned: ${n}. Next prize in ${toNext}.`);
+    stickerPill.title = `Next prize in ${toNext}`;
+  }
+
+  // Tap the sticker pill to learn what it means (kid + grownup friendly).
+  if (stickerPill){
+    stickerPill.onclick = async () => {
+      vib(12);
+      const n = state.completed || 0;
+      const progress = n % STICKER_GOAL;
+      const toNext = (progress === 0) ? STICKER_GOAL : (STICKER_GOAL - progress);
+      await showMessage(
+        `⭐ Stickers are just for fun on this device.\n\n• You have: ${n}\n• Next prize in: ${toNext}\n\nEvery ${STICKER_GOAL} stickers = a prize (ask a grownup what the prize is).`,
+        'OK',
+        'Stickers'
+      );
+    };
+  }
+
+  function syncNetPill(){
+    if (!netPill) return;
+    // "Online/Offline" is kid-friendly and also helps grownups troubleshoot updates.
+    const online = (typeof navigator !== 'undefined') ? !!navigator.onLine : true;
+    netPill.textContent = online ? 'Online' : 'Offline';
+    // Soft color cue, still readable in Dim mode.
+    try{
+      netPill.style.background = online ? 'rgba(34,197,94,.10)' : 'rgba(245,158,11,.12)';
+      netPill.style.borderColor = online ? 'rgba(34,197,94,.35)' : 'rgba(245,158,11,.40)';
+    }catch{}
+
+    // Gentle footer hint (kid + grownup friendly).
+    try{
+      const ft = $('#footerTip');
+      if (ft){
+        ft.textContent = online
+          ? 'Tip: after you install it, it works like an app. Data stays on this device.'
+          : 'Offline is okay. Calm Kit still works. (Updates need internet.)';
+      }
+    }catch{}
+  }
+
+  const feelings = [
+    { id:'worried', icon:'🦋', name:'Worried', desc:'Butterflies, scary thoughts' },
+    { id:'mad', icon:'🔥', name:'Mad', desc:'Angry, frustrated, heated' },
+    { id:'sad', icon:'🌧️', name:'Sad', desc:'Tears, heavy feelings' },
+    { id:'wiggly', icon:'⚡', name:'Too wiggly', desc:'Too much energy' },
+  ];
+
+  // 3-per-feeling: Breathe / Body / Mind.
+  // Kid-voice: playful, simple, and fast.
+  const exercises = {
+    // ANYTIME (quick tools)
+    any_reset10: {
+      id:'any_reset10', name:'Anytime: 10-Second Reset', secs: 10,
+      lines: [
+        'Drop your shoulders like a heavy backpack... ahhh.',
+        'Blow out slow like you are cooling soup.',
+        'Now look around and find ONE calm color.'
+      ]
+    },
+
+    any_sleepy: {
+      id:'any_sleepy', name:'Anytime: Sleepy Robot Power-Down', secs: 60,
+      lines: [
+        'Pretend you are a friendly robot getting ready to power down.',
+        'Unclench your jaw. Let your shoulders melt down.',
+        'Breathe in for 3... breathe out for 5... (slow).',
+        'Let your hands go soft. Let your belly go soft.',
+        'Whisper: “I am safe. I can rest.”'
+      ]
+    },
+
+    any_countdown: {
+      id:'any_countdown', name:'Anytime: Count Down Slowly', secs: 30,
+      lines: [
+        'Put one hand on your belly (or your chest).',
+        'Breathe out slow and count: 10... 9... 8... (go slow).',
+        'When you get to 1, whisper: “I can handle this.”',
+        'Do it one more time if you want.'
+      ]
+    },
+    any_breathe: {
+      id:'any_breathe', name:'Anytime: 3 Slow Breaths', secs: 30,
+      lines: [
+        'Put a hand on your belly (or your chest).',
+        'Breathe in slow... like smelling a cookie.',
+        'Breathe out slower... like cooling soup.',
+        'Do that 3 times. Tiny calm, right now.'
+      ]
+    },
+
+    any_name: {
+      id:'any_name', name:'Anytime: Name It + Need It', secs: 45,
+      lines: [
+        'Point to your heart (or your tummy) and say: “I feel ____.”',
+        'Now say: “I need ____.” (space, help, water, a snack, a hug?)',
+        'Pick ONE tiny next step you can do now.',
+        'Even naming it can make it a little smaller.'
+      ]
+    },
+
+    any_water: {
+      id:'any_water', name:'Anytime: Water Sip Reset', secs: 30,
+      lines: [
+        'If you can, get a sip of water.',
+        'Take a small sip and swallow slowly.',
+        'Notice: is the water cool, warm, or in-between?',
+        'One more slow sip. Nice reset.'
+      ]
+    },
+
+    any_cocoa: {
+      id:'any_cocoa', name:'Anytime: Hot Cocoa Breath', secs: 45,
+      lines: [
+        'Pretend you are holding a mug of hot cocoa.',
+        'Breathe in through your nose... smell the cocoa.',
+        'Blow out slowly... cool it down.',
+        'Do that 4 times. Slow = calm.',
+        'Last one: in... and out... nice.'
+      ]
+    },
+
+    any_finger: {
+      id:'any_finger', name:'Anytime: Five Finger Breathing', secs: 45,
+      lines: [
+        'Hold up one hand like a starfish.',
+        'With your other finger, trace UP your thumb while you breathe in.',
+        'Trace DOWN your thumb while you breathe out.',
+        'Keep tracing up and down each finger: in... out... in... out...',
+        'When you finish your pinky, notice: is your body a tiny bit calmer?'
+      ]
+    },
+
+    any_star_breathe: {
+      id:'any_star_breathe', name:'Anytime: Star Breathing', secs: 60,
+      lines: [
+        'Pretend you have a star in front of you (⭐).',
+        'Trace one line of the star while you breathe IN.',
+        'Trace the next line while you breathe OUT (slower).',
+        'Keep going around the star: in... out... in... out...',
+        'When you finish, whisper: “I can do one calm breath at a time.”'
+      ]
+    },
+
+    any_lemon: {
+      id:'any_lemon', name:'Anytime: Squeeze a Lemon', secs: 45,
+      lines: [
+        'Pretend you are holding a lemon in one hand.',
+        'Squeeze it slowly... squeeze... squeeze... (not too hard).',
+        'Now let your hand go soft like a jellyfish.',
+        'Switch hands and do it again.',
+        'Notice: do your shoulders feel a tiny bit lighter?'
+      ]
+    },
+
+    any_handwarm: {
+      id:'any_handwarm', name:'Anytime: Hand Warmth', secs: 40,
+      lines: [
+        'Rub your hands together like you are warming them up.',
+        'Now put your warm hands on your cheeks (or your belly).',
+        'Breathe in slow... and breathe out slower.',
+        'Whisper: “I am here. I am okay.”'
+      ]
+    },
+
+    any_tree: {
+      id:'any_tree', name:'Anytime: Tree Stretch', secs: 45,
+      lines: [
+        'Stand up (or sit up tall).',
+        'Reach your arms up like a tall tree.',
+        'Wiggle your fingers like leaves in the wind.',
+        'Take 1 slow breath in... then out slower.',
+        'Drop your arms. Notice: is your body a tiny bit calmer?'
+      ]
+    },
+
+    any_ground: {
+      id:'any_ground', name:'Anytime: Quick Grounding', secs: 45,
+      lines: [
+        'Put both feet on the floor (or press them into your shoes).',
+        'Look around and name 3 things you can see.',
+        'Now name 2 things you can feel (shirt, chair, hands).',
+        'Now take 1 slow breath out like you are cooling soup.',
+        'Nice. You came back to "right now".'
+      ]
+    },
+
+    any_farlook: {
+      id:'any_farlook', name:'Anytime: Look Far + Blink', secs: 35,
+      lines: [
+        'Pick ONE far-away thing to look at (a window, a picture, a wall).',
+        'Blink slowly 5 times.',
+        'Now look at your hand. Wiggle your fingers.',
+        'Look far again. Slow breath out like cooling soup.',
+        'Your eyes and brain get a tiny reset.'
+      ]
+    },
+
+    any_cozy: {
+      id:'any_cozy', name:'Anytime: Cozy Corner', secs: 45,
+      lines: [
+        'Find a cozy spot (chair, bed, couch, or a corner).',
+        'Give yourself a gentle squeeze (like a warm hoodie).',
+        'Breathe in... and out slower... 5 times.',
+        'Look for 1 calm thing to stare at (a pillow, a plant, a picture).',
+        'Tell yourself: "I can do hard things."'
+      ]
+    },
+
+    any_rainbow: {
+      id:'any_rainbow', name:'Anytime: Rainbow Hunt', secs: 45,
+      lines: [
+        'Pick 3 colors (like blue, green, and yellow).',
+        'Find 3 things for the first color. Point to each one.',
+        'Find 2 things for the second color.',
+        'Find 1 thing for the third color.',
+        'Now take 1 slow breath out. Nice focus.'
+      ]
+    },
+
+    // WORRIED
+    worried_breathe: {
+      id:'worried_breathe', name:'Worried: Balloon Breathing', secs: 60,
+      lines: [
+        'Put a hand on your belly like a calm captain.',
+        'Breathe in through your nose for 4... fill the balloon.',
+        'Hold for 1... tiny pause.',
+        'Blow out slowly for 6... like you are cooling soup.',
+        'Repeat. Each slow breath is a win.'
+      ]
+    },
+    worried_body: {
+      id:'worried_body', name:'Worried: Shoulder Drop + Hands', secs: 60,
+      lines: [
+        'Lift your shoulders up to your ears... 1...2...3...',
+        'Now let them drop like a heavy backpack... ahhh.',
+        'Squeeze your hands into fists... 1...2...3...',
+        'Open your hands like starfish.',
+        'Do that one more time. Your body is learning "safe".'
+      ]
+    },
+    worried_mind: {
+      id:'worried_mind', name:'Worried: 5-4-3-2-1', secs: 75,
+      lines: [
+        'Detective time. Find 5 things you can see.',
+        'Now 4 things you can feel (shirt, chair, feet).',
+        'Now 3 things you can hear.',
+        'Now 2 things you can smell (or pretend-smell, like pizza).',
+        'Now 1 thing you can taste (or imagine tasting, like a mint).'
+      ]
+    },
+
+    // MAD
+    mad_breathe: {
+      id:'mad_breathe', name:'Mad: Dragon Breaths', secs: 60,
+      lines: [
+        'Big inhale...',
+        'Blow out like a dragon, slow and strong, for 6.',
+        'Try to make your dragon breath QUIET.',
+        'Again: in...',
+        'Out... slow... you are the boss of the fire.'
+      ]
+    },
+    mad_body: {
+      id:'mad_body', name:'Mad: Wall Push', secs: 60,
+      lines: [
+        'Put your hands on a wall.',
+        'Push the wall like you are moving a mountain... 1...2...3...4...5...',
+        'Stop. Shake your hands out.',
+        'Push again... 1...2...3...4...5...',
+        'Good. We used the mad energy safely.'
+      ]
+    },
+    mad_mind: {
+      id:'mad_mind', name:'Mad: Name It', secs: 45,
+      lines: [
+        'Say: “I feel mad.”',
+        'Say: “My mad is about ____.” (If you do not know, say: “I am not sure yet.”)',
+        'Now: “What do I need?” (space, help, water, a snack, a hug?)',
+        'Pick ONE tiny next step (walk away, get water, ask for help).',
+        'Nice. Feelings are real, and they can move.'
+      ]
+    },
+
+    // SAD
+    sad_breathe: {
+      id:'sad_breathe', name:'Sad: Gentle Breathing', secs: 60,
+      lines: [
+        'Breathe in for 3...',
+        'Breathe out for 5...',
+        'Pretend your breath is a soft blanket.',
+        'In... 3...',
+        'Out... 5... you are doing great.'
+      ]
+    },
+    sad_body: {
+      id:'sad_body', name:'Sad: Butterfly Hug', secs: 60,
+      lines: [
+        'Cross your arms and put your hands on your shoulders.',
+        'Tap left... right... left... right... slowly.',
+        'Keep tapping like butterfly wings.',
+        'While you tap, breathe slow.',
+        'Tell yourself: "This feeling will not last forever."'
+      ]
+    },
+    sad_mind: {
+      id:'sad_mind', name:'Sad: 3 Good Things', secs: 60,
+      lines: [
+        'Name 1 good thing from today (even tiny).',
+        'Name 1 person or pet you like.',
+        'Name 1 thing you want to do later.',
+        'Sad can be here, and good can be here too.',
+        'You can carry both.'
+      ]
+    },
+
+    // TOO WIGGLY
+    wiggly_breathe: {
+      id:'wiggly_breathe', name:'Wiggly: Box Breathing', secs: 60,
+      lines: [
+        'Trace a box in the air with your finger.',
+        'Up: breathe in 4.',
+        'Across: hold 2.',
+        'Down: breathe out 4.',
+        'Across: hold 2. Repeat.'
+      ]
+    },
+    wiggly_body: {
+      id:'wiggly_body', name:'Wiggly: Shake + Freeze', secs: 60,
+      lines: [
+        'Shake your hands for 5...',
+        'Freeze like a statue for 5...',
+        'Shake your feet for 5...',
+        'Freeze for 5...',
+        'One more shake, one more freeze. Nice control!'
+      ]
+    },
+    wiggly_mind: {
+      id:'wiggly_mind', name:'Wiggly: Count Colors', secs: 60,
+      lines: [
+        'Pick a color (like blue).',
+        'Find 5 blue things. Point to each one.',
+        'Now pick another color.',
+        'Find 5 of that color. Point to each one.',
+        'Your brain is steering. Beep beep.'
+      ]
+    },
+  };
+
+  // Keep "Anytime" tools in a stable, kid-friendly order.
+  // (Object key order is usually stable, but being explicit avoids surprises later.)
+  // Note: include a sleepy option so Bedtime (and tired brains) can find it fast.
+  const ANYTIME_ORDER = ['any_reset10', 'any_countdown', 'any_breathe', 'any_name', 'any_water', 'any_cocoa', 'any_sleepy', 'any_finger', 'any_star_breathe', 'any_lemon', 'any_handwarm', 'any_tree', 'any_ground', 'any_farlook', 'any_rainbow', 'any_cozy'];
+
+  const menuByFeeling = {
+    worried: { breathe:'worried_breathe', body:'worried_body', mind:'worried_mind' },
+    mad: { breathe:'mad_breathe', body:'mad_body', mind:'mad_mind' },
+    sad: { breathe:'sad_breathe', body:'sad_body', mind:'sad_mind' },
+    wiggly: { breathe:'wiggly_breathe', body:'wiggly_body', mind:'wiggly_mind' },
+  };
+
+  // Small helper: for each feeling, pick the best first exercise.
+  function recommendedExerciseId(feeling){
+    const map = menuByFeeling[feeling] || menuByFeeling.worried;
+    const firstTryKey = ({
+      worried: 'breathe',
+      mad: 'body',
+      sad: 'body',
+      wiggly: 'body',
+    })[feeling] || 'breathe';
+    return map[firstTryKey] || map.breathe;
+  }
+
+  const state = {
+    step: 'home',
+    feeling: null,
+    exerciseId: null,
+    sequence: null,
+    startTs: null,
+    raf: null,
+    running: false,
+    elapsedMs: 0,
+    completed: 0,
+    lastSticker: null,
+    lastFeeling: null,
+    lastExerciseId: null,
+    readAloud: false,
+    stepMode: false,
+    timerInSteps: false,
+    calmMode: false,
+    dimMode: false,
+    bigText: false,
+    buzz: true,
+    ding: false,
+    keepAwake: false,
+    bedtimeMode: false,
+    // When Bedtime mode is On, we apply a preset (dim+calm, no buzz, read off).
+    // To be nice, we remember the prior settings so Bedtime Off can restore them.
+    bedtimePrev: null,
+    grownupName: '',
+    grownupWhere: '',
+    favorites: null,
+    keyHints: false,
+    keyHandler: null,
+    stepIndex: 0,
+    settingsOpen: false,
+    nextExerciseId: null,
+    returnTo: null,
+    lastEncouragement: null,
+    exerciseOrigin: 'home',
+    doneLock: false,
+    // Home screen: keep the big list of tools collapsed by default (less overwhelming).
+    showMoreTools: false,
+
+    // Mini plan pause (device-only). Lets kids take a break without losing the plan.
+    // Shape: { sequence: string[], index: number, feeling: string|null }
+    pausedPlan: null,
+
+    // Exercise session flags (not saved). Helps prevent accidental sticker taps.
+    didStart: false,
+    timerDone: false,
+  };
+
+  const encouragements = [
+    'Tiny wins count.',
+    'You did a hard thing.',
+    'That was brave.',
+    'Nice work, brain.',
+    'Good job steering your body.',
+    'Proud of you for trying.',
+    'You are practicing a superpower.',
+    'High five to you.',
+  ];
+
+  // Bedtime-friendly random picks (avoid high-energy tools).
+  const BEDTIME_RANDOM_POOL = [
+    'any_reset10',
+    'any_breathe',
+    'any_cocoa',
+    'any_sleepy',
+    'any_finger',
+    'any_ground',
+    'any_farlook',
+    'any_cozy',
+    'sad_breathe',
+    'sad_body',
+    'worried_breathe',
+    'worried_body',
+  ];
+
+  function pickRandomExerciseId(avoidId=null){
+    let pool = Object.keys(exercises);
+    if (state.bedtimeMode){
+      const bedtime = BEDTIME_RANDOM_POOL.filter(id => !!exercises[id]);
+      if (bedtime.length) pool = bedtime;
+    }
+    if (!pool.length) pool = Object.keys(exercises);
+    let pick = pool[Math.floor(Math.random()*pool.length)];
+    if (pool.length > 1 && avoidId && pick === avoidId){
+      const idx = pool.indexOf(pick);
+      pick = pool[(idx + 1) % pool.length];
+    }
+    return pick;
+  }
+
+  function pickEncouragement(){
+    return encouragements[Math.floor(Math.random()*encouragements.length)];
+  }
+
+  function nextExerciseInFeeling(currentId){
+    // If we are doing an Anytime tool (or we don't have a feeling), cycle through Anytime tools.
+    if (!state.feeling || !menuByFeeling[state.feeling]){
+      const anytime = ANYTIME_ORDER.filter(id => !!exercises[id]);
+      if (anytime.length){
+        const idx = Math.max(0, anytime.indexOf(currentId));
+        return anytime[(idx + 1) % anytime.length];
+      }
+    }
+    return nextExerciseForFeeling(state.feeling, currentId);
+  }
+
+  function nextExerciseForFeeling(feeling, currentId){
+    const map = menuByFeeling[feeling] || menuByFeeling.worried;
+    const order = [map.breathe, map.body, map.mind];
+    const idx = Math.max(0, order.indexOf(currentId));
+    return order[(idx + 1) % order.length];
+  }
+
+  function clearKeyHandler(){
+    if (state.keyHandler){
+      try{ window.removeEventListener('keydown', state.keyHandler); }catch{}
+      state.keyHandler = null;
+    }
+  }
+
+  function focusFirst(selector){
+    // Small helper so keyboard users (or iPad with keyboard) land somewhere useful.
+    setTimeout(() => {
+      try{ $(selector)?.focus(); }catch{}
+    }, 0);
+  }
+
+  function save(){
+    localStorage.setItem('calmkit', JSON.stringify({
+      completed: state.completed,
+      lastSticker: state.lastSticker,
+      readAloud: state.readAloud,
+      stepMode: state.stepMode,
+      timerInSteps: state.timerInSteps,
+      calmMode: state.calmMode,
+      dimMode: state.dimMode,
+      bigText: state.bigText,
+      buzz: state.buzz,
+      ding: state.ding,
+      keepAwake: state.keepAwake,
+      bedtimeMode: state.bedtimeMode,
+      bedtimePrev: state.bedtimePrev,
+      lastFeeling: state.lastFeeling,
+      lastExerciseId: state.lastExerciseId,
+      settingsOpen: state.settingsOpen,
+      grownupName: state.grownupName,
+      grownupWhere: state.grownupWhere,
+      favorites: state.favorites,
+      showMoreTools: state.showMoreTools,
+      pausedPlan: state.pausedPlan,
+    }));
+    syncStickerPill();
+  }
+  function load(){
+    try{
+      const v = JSON.parse(localStorage.getItem('calmkit')||'{}');
+      if (typeof v.completed === 'number') state.completed = v.completed;
+      if (typeof v.lastSticker === 'string') state.lastSticker = v.lastSticker;
+      if (typeof v.readAloud === 'boolean') state.readAloud = v.readAloud;
+      if (typeof v.stepMode === 'boolean') state.stepMode = v.stepMode;
+      if (typeof v.timerInSteps === 'boolean') state.timerInSteps = v.timerInSteps;
+      if (typeof v.calmMode === 'boolean') state.calmMode = v.calmMode;
+      else {
+        // First run: if the device asks for reduced motion, default Calm Mode to On.
+        // (Still fully local, and the kid/grownup can toggle it off.)
+        try{
+          const reduceMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+          if (reduceMotion) state.calmMode = true;
+        }catch{}
+      }
+      if (typeof v.dimMode === 'boolean') state.dimMode = v.dimMode;
+      else {
+        // First run: if the device prefers dark mode, default Dim Mode to On.
+        // (Still fully local, and the kid/grownup can toggle it off.)
+        try{
+          const prefersDark = !!window.matchMedia?.('(prefers-color-scheme: dark)')?.matches;
+          if (prefersDark) state.dimMode = true;
+        }catch{}
+      }
+      if (typeof v.bigText === 'boolean') state.bigText = v.bigText;
+      else {
+        // First run: if the device asks for higher contrast, default Big Text to On.
+        // (Still fully local, and the kid/grownup can toggle it off.)
+        try{
+          const prefersMoreContrast = !!window.matchMedia?.('(prefers-contrast: more)')?.matches;
+          if (prefersMoreContrast) state.bigText = true;
+        }catch{}
+      }
+      if (typeof v.buzz === 'boolean') state.buzz = v.buzz;
+      if (typeof v.ding === 'boolean') state.ding = v.ding;
+      if (typeof v.keepAwake === 'boolean') state.keepAwake = v.keepAwake;
+      if (typeof v.bedtimeMode === 'boolean') state.bedtimeMode = v.bedtimeMode;
+      if (v && typeof v.bedtimePrev === 'object' && v.bedtimePrev) state.bedtimePrev = v.bedtimePrev;
+      if (typeof v.lastFeeling === 'string') state.lastFeeling = v.lastFeeling;
+      if (typeof v.lastExerciseId === 'string') state.lastExerciseId = v.lastExerciseId;
+      if (typeof v.settingsOpen === 'boolean') state.settingsOpen = v.settingsOpen;
+      if (typeof v.grownupName === 'string') state.grownupName = v.grownupName;
+      if (typeof v.grownupWhere === 'string') state.grownupWhere = v.grownupWhere;
+      if (Array.isArray(v.favorites)) state.favorites = v.favorites;
+      if (typeof v.showMoreTools === 'boolean') state.showMoreTools = v.showMoreTools;
+      if (v && typeof v.pausedPlan === 'object' && v.pausedPlan) state.pausedPlan = v.pausedPlan;
+    }catch{}
+
+    // First run defaults: pick 3 "Anytime" tools as favorites.
+    if (!Array.isArray(state.favorites) || !state.favorites.length){
+      state.favorites = ['any_reset10','any_breathe','any_cocoa'];
+    }
+  }
+
+  function applyBedtimePresetIfNeeded(){
+    if (!state.bedtimeMode) return;
+    // Bedtime preset is always the same (simple + predictable).
+    state.dimMode = true;
+    state.calmMode = true;
+    state.buzz = false;
+    state.ding = false;
+    state.readAloud = false;
+    stopSpeech();
+  }
+
+  function friendlyNextName(exId){
+    try{
+      const ex = exercises[exId];
+      if (!ex) return 'Next';
+      return (ex.name || 'Next').split(':').slice(1).join(':').trim() || ex.name;
+    }catch{ return 'Next'; }
+  }
+
+  function exLabel(exId){
+    const ex = exercises[exId];
+    if (!ex) return 'Pick';
+    // Prefer the part after "Anytime:" etc so it's short.
+    const s = friendlyNextName(exId);
+    return s && s.length ? s : (ex.name || 'Pick');
+  }
+
+  function normalizeFavorites(list){
+    const ok = (id) => !!(id && exercises[id]);
+    const seen = new Set();
+    const out = [];
+    (Array.isArray(list) ? list : []).forEach(id => {
+      if (!ok(id)) return;
+      if (seen.has(id)) return;
+      seen.add(id);
+      out.push(id);
+    });
+    // Always keep exactly 3 favorites (fill from Anytime list).
+    for (const id of ANYTIME_ORDER){
+      if (out.length >= 3) break;
+      if (!seen.has(id) && ok(id)){
+        seen.add(id);
+        out.push(id);
+      }
+    }
+    return out.slice(0,3);
+  }
+
+  function applyCalmMode(){
+    // Calm Mode: less sparkle, less contrast, same content.
+    if (state.calmMode) document.documentElement.setAttribute('data-calm', '1');
+    else document.documentElement.removeAttribute('data-calm');
+  }
+
+  function applyDimMode(){
+    if (state.dimMode) document.documentElement.setAttribute('data-dim', '1');
+    else document.documentElement.removeAttribute('data-dim');
+  }
+
+  function applyBigText(){
+    if (state.bigText) document.documentElement.setAttribute('data-big', '1');
+    else document.documentElement.removeAttribute('data-big');
+  }
+
+  function vib(ms){
+    if (!state.buzz) return;
+    try{ navigator.vibrate?.(ms); }catch{}
+  }
+
+  // Tiny sound cue (optional). No downloads, no external audio.
+  function ding(){
+    if (!state.ding) return;
+    // Bedtime: keep things quiet.
+    if (state.bedtimeMode) return;
+    try{
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = 880;
+      g.gain.value = 0;
+      o.connect(g);
+      g.connect(ctx.destination);
+
+      const now = ctx.currentTime;
+      g.gain.setValueAtTime(0, now);
+      g.gain.linearRampToValueAtTime(0.08, now + 0.01);
+      g.gain.linearRampToValueAtTime(0.0, now + 0.14);
+      o.start(now);
+      o.stop(now + 0.16);
+      o.onended = () => { try{ ctx.close(); }catch{} };
+    }catch{}
+  }
+
+  function stopSpeech(){
+    try{ window.speechSynthesis?.cancel(); }catch{}
+  }
+
+  function speakText(text){
+    if (!state.readAloud) return;
+    if (!('speechSynthesis' in window)) return;
+    stopSpeech();
+    const t = String(text || '').trim();
+    if (!t) return;
+    const u = new SpeechSynthesisUtterance(t);
+    u.rate = 0.95;
+    u.pitch = 1.05;
+    u.volume = 1;
+    window.speechSynthesis.speak(u);
+  }
+
+  // For buttons that explicitly say "Say it out loud", we should speak even if Read is Off.
+  function forceSpeakText(text){
+    if (!('speechSynthesis' in window)) return;
+    stopSpeech();
+    const t = String(text || '').trim();
+    if (!t) return;
+    const u = new SpeechSynthesisUtterance(t);
+    u.rate = 0.95;
+    u.pitch = 1.05;
+    u.volume = 1;
+    window.speechSynthesis.speak(u);
+  }
+
+  function speakExercise(ex){
+    if (!state.readAloud) return;
+    if (!('speechSynthesis' in window)) return;
+    stopSpeech();
+    const text = [ex.name, ...ex.lines].join('. ');
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.95;
+    u.pitch = 1.05;
+    u.volume = 1;
+    window.speechSynthesis.speak(u);
+  }
+
+  // When the timer starts, a full read-aloud can feel like "too many words".
+  // So we speak a tiny start cue: the title + the first step.
+  function speakStartCue(ex){
+    if (!state.readAloud) return;
+    if (!('speechSynthesis' in window)) return;
+    stopSpeech();
+    const first = (ex.lines && ex.lines[0]) ? ex.lines[0] : '';
+    const text = first ? `${ex.name}. ${first}` : ex.name;
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.95;
+    u.pitch = 1.05;
+    u.volume = 1;
+    window.speechSynthesis.speak(u);
+  }
+
+  function speakStep(ex){
+    if (!state.readAloud) return;
+    if (!('speechSynthesis' in window)) return;
+    stopSpeech();
+    const line = ex.lines?.[state.stepIndex] || '';
+    const text = line ? line : ex.name;
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.95;
+    u.pitch = 1.05;
+    u.volume = 1;
+    window.speechSynthesis.speak(u);
+  }
+
+  function renderHome(){
+    const canContinue = !!(state.lastExerciseId && exercises[state.lastExerciseId]);
+    const continueName = canContinue ? (friendlyNextName(state.lastExerciseId) || 'Continue') : '';
+    const lastFeelingName = feelings.find(f => f.id === state.lastFeeling)?.name;
+    const canNext = !!(canContinue && state.lastFeeling && menuByFeeling[state.lastFeeling]);
+    const nextId = canNext ? nextExerciseForFeeling(state.lastFeeling, state.lastExerciseId) : null;
+    const nextName = nextId ? (friendlyNextName(nextId) || 'Next') : '';
+    // If we are exactly on a prize boundary (10, 20, ...), show a full strip.
+    // (Otherwise it looks like you "lost" your stickers right when you earned a prize.)
+    const rawProgress = (state.completed || 0) % STICKER_GOAL;
+    const cycleStickers = (rawProgress === 0 && (state.completed || 0) > 0) ? STICKER_GOAL : rawProgress;
+    const progressPct = Math.min(100, Math.round((cycleStickers / STICKER_GOAL) * 100));
+
+    // Quick calm should match the kid's most recent feeling when we can.
+    // But in Bedtime mode, default to a sleepy, low-energy start.
+    const quickFeeling = state.bedtimeMode ? 'sad' : (state.lastFeeling || 'worried');
+    const quickId = state.bedtimeMode ? 'any_sleepy' : recommendedExerciseId(quickFeeling);
+    const quickName = friendlyNextName(quickId) || exercises[quickId]?.name || 'Quick calm';
+    const quickSecs = exercises[quickId]?.secs || 60;
+
+    const favs = normalizeFavorites(state.favorites);
+    const pausedOk = !!(state.pausedPlan && Array.isArray(state.pausedPlan.sequence) && state.pausedPlan.sequence.length);
+    const pausedIdx = pausedOk ? Math.max(0, Math.min(+state.pausedPlan.index || 0, state.pausedPlan.sequence.length - 1)) : 0;
+    const pausedId = pausedOk ? state.pausedPlan.sequence[pausedIdx] : null;
+    const pausedName = pausedId ? (friendlyNextName(pausedId) || exercises[pausedId]?.name || 'Mini plan') : 'Mini plan';
+    const pausedStep = pausedOk ? `Step ${pausedIdx + 1} of ${state.pausedPlan.sequence.length}` : '';
+    view.innerHTML = `
+      <div>
+        <button class="big" id="helpBtn">Start calming now</button>
+        <div class="hint" style="margin-top:8px">No picking needed. Starts: <strong>Quick calm (${quickSecs}s)</strong> • ${quickName}</div>
+
+        ${pausedOk ? `
+        <div class="card" style="margin-top:12px; background:#f8fafc">
+          <div style="font-weight:900">You have a paused mini plan</div>
+          <div class="hint" style="margin-top:6px">${pausedStep} • Next: <strong>${pausedName}</strong></div>
+          <div class="controls" style="margin-top:10px">
+            <button class="btn primary" id="resumePlan">Resume mini plan</button>
+            <button class="btn secondary" id="stopPlan">Stop mini plan</button>
+          </div>
+        </div>
+        ` : ''}
+
+        <div class="hint" style="margin-top:10px">Stickers earned: <strong>${state.completed}</strong></div>
+        <div class="bar" role="progressbar" aria-label="Sticker progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progressPct}" aria-valuetext="${cycleStickers} of ${STICKER_GOAL}">
+          <div class="fill" style="width:${progressPct}%"></div>
+        </div>
+        <div class="stickerStrip" aria-label="Stickers toward next prize">
+          ${Array.from({length: STICKER_GOAL}).map((_, i) => {
+            const full = i < cycleStickers;
+            return `<div class="stickerDot ${full ? 'full' : 'empty'}" aria-hidden="true">${full ? '⭐' : ''}</div>`;
+          }).join('')}
+        </div>
+        <div class="hint" style="margin-top:6px">Goal: ${STICKER_GOAL} stickers = a prize (ask a grownup what the prize is).</div>
+        ${lastFeelingName ? `<div class="hint" style="margin-top:6px">Last time: <strong>${lastFeelingName}</strong></div>` : ''}
+        <div class="hint" style="margin-top:6px">Quick start: tap a feeling to begin.</div>
+        <div class="row" style="margin-top:8px">
+          <button class="pill ${state.lastFeeling==='worried' ? 'active' : ''}" data-feelquick="worried" aria-label="Quick start: Worried">🦋 Worried</button>
+          <button class="pill ${state.lastFeeling==='mad' ? 'active' : ''}" data-feelquick="mad" aria-label="Quick start: Mad">🔥 Mad</button>
+          <button class="pill ${state.lastFeeling==='sad' ? 'active' : ''}" data-feelquick="sad" aria-label="Quick start: Sad">🌧️ Sad</button>
+          <button class="pill ${state.lastFeeling==='wiggly' ? 'active' : ''}" data-feelquick="wiggly" aria-label="Quick start: Too wiggly">⚡ Too wiggly</button>
+          <button class="pill" data-feelquick="__unsure__" aria-label="Quick start: Not sure">❓ Not sure</button>
+        </div>
+
+        <div class="hint" style="margin-top:12px">⭐ Favorites (tap to start)</div>
+        <div class="grid" style="margin-top:10px">
+          ${favs.map((id) => {
+            const ex = exercises[id];
+            const secs = ex?.secs || 60;
+            const label = exLabel(id);
+            return `<button class="tile" data-go="tool" data-tool="${id}"><strong>${label}</strong><span>${secs}s</span></button>`;
+          }).join('')}
+          <button class="tile" data-go="settings"><strong>Edit favorites</strong><span>In Settings</span></button>
+        </div>
+
+        ${canContinue ? `
+          <div class="grid" style="margin-top:14px">
+            <button class="tile" data-go="continue"><strong>Continue</strong><span>${continueName}</span></button>
+            <button class="tile" data-go="feelings"><strong>Pick a feeling</strong><span>Worried, mad, sad, too wiggly</span></button>
+          </div>
+          ${canNext ? `
+          <div class="grid">
+            <button class="tile" data-go="next"><strong>Next one</strong><span>${nextName}</span></button>
+            <button class="tile" data-go="quick"><strong>Quick calm (${quickSecs}s)</strong><span>${quickName}</span></button>
+          </div>
+          ` : `
+          <div class="grid">
+            <button class="tile" data-go="quick"><strong>Quick calm (${quickSecs}s)</strong><span>${quickName}</span></button>
+            <button class="tile" data-go="tool" data-tool="worried_mind"><strong>Grounding</strong><span>5-4-3-2-1 detective</span></button>
+          </div>
+          `}
+        ` : `
+        <div class="grid" style="margin-top:14px">
+          <button class="tile" data-go="feelings"><strong>Pick a feeling</strong><span>Worried, mad, sad, too wiggly</span></button>
+          <button class="tile" data-go="quick"><strong>Quick calm (${quickSecs}s)</strong><span>${quickName}</span></button>
+        </div>
+        `}
+        <div class="grid">
+          <button class="tile" data-go="anyplan"><strong>Anytime mini plan</strong><span>Sip + breathe + squeeze (about 2 minutes)</span></button>
+          <button class="tile" data-go="worriedplan"><strong>Worried mini plan</strong><span>Breathe → clues → cozy (about 3 minutes)</span></button>
+          <button class="tile" data-go="wigglyplan"><strong>Too wiggly mini plan</strong><span>Move → focus → breathe (about 2 minutes)</span></button>
+          <button class="tile" data-go="bedtimeplan"><strong>Bedtime mini plan</strong><span>Slow + cozy (about 3 minutes)</span></button>
+          <button class="tile" data-go="tool" data-tool="any_reset10"><strong>10-second reset</strong><span>Drop shoulders + slow exhale</span></button>
+          <button class="tile" data-go="tool" data-tool="any_breathe"><strong>3 slow breaths</strong><span>Anytime calm (30 seconds)</span></button>
+          <button class="tile" data-go="tool" data-tool="any_cocoa"><strong>Hot cocoa breath</strong><span>Smell in, cool out (45 seconds)</span></button>
+          <button class="tile" data-go="tool" data-tool="any_sleepy"><strong>Sleepy robot</strong><span>Power-down (60 seconds)</span></button>
+        </div>
+
+        ${state.bedtimeMode ? '' : `
+        <div class="controls" style="margin-top:10px">
+          <button class="btn secondary" id="moreToolsBtn">${state.showMoreTools ? 'Hide extra tools' : 'Show more tools'}</button>
+        </div>
+        `}
+
+        ${(state.showMoreTools && !state.bedtimeMode) ? `
+        <div class="grid" style="margin-top:10px" aria-label="Extra calm tools">
+          <button class="tile" data-go="tool" data-tool="any_water"><strong>Water sip reset</strong><span>Slow sip + notice (30 seconds)</span></button>
+          <button class="tile" data-go="tool" data-tool="any_countdown"><strong>Count down slowly</strong><span>10 to 1 (30 seconds)</span></button>
+          <button class="tile" data-go="tool" data-tool="any_name"><strong>Name it + need it</strong><span>Words + next step (45 seconds)</span></button>
+          <button class="tile" data-go="tool" data-tool="any_rainbow"><strong>Rainbow hunt</strong><span>Find colors (45 seconds)</span></button>
+          <button class="tile" data-go="tool" data-tool="any_finger"><strong>Five-finger breathing</strong><span>Trace your fingers (45 seconds)</span></button>
+          <button class="tile" data-go="tool" data-tool="any_lemon"><strong>Squeeze + relax</strong><span>Hands + shoulders reset</span></button>
+          <button class="tile" data-go="tool" data-tool="any_handwarm"><strong>Hand warmth</strong><span>Warm hands + slow breath</span></button>
+          <button class="tile" data-go="tool" data-tool="any_tree"><strong>Tree stretch</strong><span>Stand tall, then relax</span></button>
+          <button class="tile" data-go="tool" data-tool="any_ground"><strong>Quick grounding</strong><span>Come back to "right now"</span></button>
+          <button class="tile" data-go="tool" data-tool="any_farlook"><strong>Look far + blink</strong><span>Eyes + brain reset</span></button>
+          <button class="tile" data-go="tool" data-tool="any_cozy"><strong>Cozy corner</strong><span>Find a comfy spot + slow breaths</span></button>
+          <button class="tile" data-go="tool" data-tool="wiggly_body"><strong>Energy reset</strong><span>Shake + freeze</span></button>
+          <button class="tile" data-go="tool" data-tool="mad_body"><strong>Safe strong</strong><span>Wall push (mad energy)</span></button>
+        </div>
+        ` : ''}
+
+        <div class="grid">
+          <button class="tile" data-go="helpnow"><strong>Need a grownup</strong><span>If you feel unsafe or super upset</span></button>
+          <button class="tile" data-go="random"><strong>Surprise me</strong><span>Random calm exercise</span></button>
+        </div>
+      </div>
+    `;
+
+    $('#helpBtn').onclick = () => {
+      vib(12);
+      state.exerciseOrigin = 'home';
+      state.step = 'exercise';
+      state.feeling = quickFeeling;
+      state.exerciseId = quickId;
+      render();
+    };
+
+    const resumePlanBtn = $('#resumePlan');
+    if (resumePlanBtn){
+      resumePlanBtn.onclick = () => {
+        vib(12);
+        if (!pausedOk) return;
+        state.sequence = state.pausedPlan.sequence;
+        state.feeling = (state.pausedPlan.feeling ?? null);
+        state.exerciseId = state.sequence[pausedIdx];
+        state.pausedPlan = null;
+        state.exerciseOrigin = 'home';
+        state.step = 'exercise';
+        save();
+        render();
+      };
+    }
+    const stopPlanBtn = $('#stopPlan');
+    if (stopPlanBtn){
+      stopPlanBtn.onclick = async () => {
+        vib(12);
+        if (!pausedOk) return;
+        const ok = await askConfirm('Stop your paused mini plan?', 'Stop plan', 'Keep it', 'Mini plan');
+        if (!ok) return;
+        state.pausedPlan = null;
+        save();
+        renderHome();
+      };
+    }
+
+    view.querySelectorAll('[data-feelquick]').forEach(btn => {
+      btn.onclick = () => {
+        vib(12);
+        const f = btn.getAttribute('data-feelquick');
+        if (f === '__unsure__'){
+          // Not sure: start with a super quick, no-thinking reset.
+          state.feeling = null;
+          state.exerciseId = 'any_reset10';
+        }else{
+          state.feeling = f;
+          state.exerciseId = recommendedExerciseId(f);
+        }
+        state.exerciseOrigin = 'home';
+        state.step = 'exercise';
+        render();
+      };
+    });
+
+    view.querySelectorAll('[data-go]').forEach(btn => {
+      btn.onclick = () => {
+        vib(12);
+        const go = btn.getAttribute('data-go');
+        if (go === 'settings'){
+          state.settingsOpen = true;
+          syncSettings();
+          save();
+          focusFirst('#fav1');
+        }
+        if (go === 'anyplan'){
+          state.exerciseOrigin = 'home';
+          state.step = 'exercise';
+          state.feeling = null;
+          state.sequence = ['any_water','any_breathe','any_lemon'];
+          state.exerciseId = state.sequence[0];
+          render();
+        }
+        if (go === 'worriedplan'){
+          state.exerciseOrigin = 'home';
+          state.step = 'exercise';
+          state.feeling = 'worried';
+          state.sequence = ['worried_breathe','worried_mind','any_cozy'];
+          state.exerciseId = state.sequence[0];
+          render();
+        }
+        if (go === 'wigglyplan'){
+          state.exerciseOrigin = 'home';
+          state.step = 'exercise';
+          state.feeling = 'wiggly';
+          state.sequence = ['wiggly_body','wiggly_mind','any_breathe'];
+          state.exerciseId = state.sequence[0];
+          render();
+        }
+        if (go === 'bedtimeplan'){
+          // Bedtime plan should feel "ready" right away.
+          // Turn Bedtime mode on (dim + calm, no buzz) if it is not already.
+          if (!state.bedtimeMode){
+            setBedtimeMode(true);
+          }
+          state.exerciseOrigin = 'home';
+          state.step = 'exercise';
+          state.feeling = 'sad';
+          state.sequence = ['sad_breathe','any_sleepy','sad_body'];
+          state.exerciseId = state.sequence[0];
+          render();
+        }
+        if (go === 'continue'){
+          state.exerciseOrigin = 'home';
+          state.step='exercise';
+          state.feeling = state.lastFeeling || state.feeling;
+          state.exerciseId = state.lastExerciseId;
+          render();
+        }
+        if (go === 'next'){
+          const lf = state.lastFeeling;
+          if (lf && menuByFeeling[lf]){
+            state.exerciseOrigin = 'home';
+            state.step='exercise';
+            state.feeling = lf;
+            state.exerciseId = nextExerciseForFeeling(lf, state.lastExerciseId);
+            render();
+          }
+        }
+        if (go === 'feelings'){ state.step='feelings'; render(); }
+        if (go === 'quick'){
+          state.exerciseOrigin = 'home';
+          state.step='exercise';
+          state.feeling = quickFeeling;
+          state.exerciseId = quickId;
+          render();
+        }
+        if (go === 'tool'){
+          state.exerciseOrigin = 'home';
+          state.step='exercise';
+          state.feeling = null;
+          state.exerciseId=btn.getAttribute('data-tool');
+          render();
+        }
+        if (go === 'random'){
+          const pick = pickRandomExerciseId(state.lastExerciseId);
+          state.exerciseOrigin = 'home';
+          state.step='exercise';
+          state.feeling = null;
+          state.exerciseId = pick;
+          // renderExercise will infer the feeling from the id prefix.
+          render();
+        }
+        if (go === 'helpnow'){ state.step='helpnow'; render(); }
+      };
+    });
+
+    const moreToolsBtn = $('#moreToolsBtn');
+    if (moreToolsBtn){
+      moreToolsBtn.onclick = () => {
+        vib(12);
+        state.showMoreTools = !state.showMoreTools;
+        save();
+        renderHome();
+      };
+    }
+    focusFirst('#helpBtn');
+  }
+
+  function renderHelpNow(){
+    const name = (state.grownupName || '').trim();
+    const who = name ? name : 'a grownup';
+    const where = (state.grownupWhere || '').trim();
+    const helpPhrase = name ? `${name}, I need help, please.` : `I need help, please.`;
+    view.innerHTML = `
+      <div>
+        <div style="font-weight:1000; font-size:18px">Get help now</div>
+        <div class="hint" style="margin-top:6px">If you feel unsafe, hurt, or like you might do something unsafe, stop and get a grownup right now.</div>
+        <div class="card" style="margin-top:12px; background:#f8fafc">
+          <div style="font-weight:900">Tiny steps (30 seconds)</div>
+          <div class="script" style="margin-top:8px">
+            <div>• Put both feet on the floor.</div>
+            <div>• Look around and name 3 things you can see.</div>
+            <div>• Take 1 slow breath out like you are cooling soup.</div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:12px; background:#f8fafc">
+          <div style="font-weight:900">If you need words</div>
+          <div class="script" style="margin-top:8px">
+            <div style="font-size:18px; font-weight:1000">"${helpPhrase}"</div>
+          </div>
+          <div class="controls" style="margin-top:10px">
+            <button class="btn secondary" id="sayHelp" title="Read the help words out loud">Say it out loud</button>
+          </div>
+          <div class="hint" style="margin-top:8px">(Works on devices that support read-aloud.)</div>
+        </div>
+
+        <div class="card" style="margin-top:12px; background:#f8fafc">
+          <div style="font-weight:900">Other helpful sentences</div>
+          <div class="hint" style="margin-top:6px">You can say these too:</div>
+          <div class="controls" style="margin-top:10px">
+            <button class="btn secondary" id="sayHug" title="Read this out loud">"I need a hug, please."</button>
+            <button class="btn secondary" id="sayBreak" title="Read this out loud">"I need a break, please."</button>
+          </div>
+        </div>
+        ${where ? `
+          <div class="hint" style="margin-top:10px">Where to find ${who}: <strong>${where}</strong></div>
+        ` : ''}
+        <div class="controls">
+          <button class="btn primary" id="toHome">Okay, going to ${who}</button>
+          <button class="btn secondary" id="back">Back</button>
+        </div>
+      </div>
+    `;
+
+    const sayHelp = $('#sayHelp');
+    if (sayHelp){
+      if (!('speechSynthesis' in window)){
+        sayHelp.disabled = true;
+        sayHelp.style.opacity = '0.6';
+        sayHelp.title = 'Read-aloud is not supported on this device.';
+      }
+      sayHelp.onclick = () => {
+        vib(12);
+        forceSpeakText(helpPhrase);
+      };
+    }
+
+    const sayHug = $('#sayHug');
+    if (sayHug){
+      if (!('speechSynthesis' in window)){
+        sayHug.disabled = true;
+        sayHug.style.opacity = '0.6';
+        sayHug.title = 'Read-aloud is not supported on this device.';
+      }
+      sayHug.onclick = () => {
+        vib(12);
+        forceSpeakText('I need a hug, please.');
+      };
+    }
+    const sayBreak = $('#sayBreak');
+    if (sayBreak){
+      if (!('speechSynthesis' in window)){
+        sayBreak.disabled = true;
+        sayBreak.style.opacity = '0.6';
+        sayBreak.title = 'Read-aloud is not supported on this device.';
+      }
+      sayBreak.onclick = () => {
+        vib(12);
+        forceSpeakText('I need a break, please.');
+      };
+    }
+
+    $('#toHome').onclick = () => {
+      state.returnTo = null;
+      state.step='home';
+      render();
+    };
+    $('#back').onclick = async () => {
+      const r = state.returnTo;
+      state.returnTo = null;
+      if (r && r.step){
+        state.step = r.step;
+        state.feeling = r.feeling ?? state.feeling;
+        state.exerciseId = r.exerciseId ?? state.exerciseId;
+        state.sequence = r.sequence ?? state.sequence;
+        render();
+        return;
+      }
+      state.step='home';
+      render();
+    };
+    focusFirst('#toHome');
+  }
+
+  function renderFeelings(){
+    view.innerHTML = `
+      <div>
+        <div style="font-weight:900; font-size:16px">What are you feeling?</div>
+        <div class="hint" style="margin-top:6px">If you are not sure, that is okay. Pick "Not sure".</div>
+        <div class="grid" style="margin-top:12px">
+          ${feelings.map(f => `
+            <button class="tile" data-feeling="${f.id}">
+              <strong>${f.icon ? `${f.icon} ` : ''}${f.name}</strong>
+              <span>${f.desc}</span>
+            </button>
+          `).join('')}
+          <button class="tile" data-feeling="__unsure__">
+            <strong>❓ Not sure</strong>
+            <span>Start with a quick calm</span>
+          </button>
+        </div>
+        <div class="controls">
+          <button class="btn secondary" id="back">Back</button>
+        </div>
+      </div>
+    `;
+    $('#back').onclick = () => { state.step='home'; render(); };
+    view.querySelectorAll('[data-feeling]').forEach(btn => {
+      btn.onclick = () => {
+        vib(12);
+        const f = btn.getAttribute('data-feeling');
+        if (f === '__unsure__'){
+          // Not sure: start with a tiny reset first, then the kid can pick after.
+          state.feeling = null;
+          state.exerciseOrigin = 'feelings';
+          state.exerciseId = 'any_reset10';
+          state.step = 'exercise';
+          render();
+          return;
+        }
+        state.feeling = f;
+        state.step = 'picker';
+        render();
+      };
+    });
+    focusFirst('[data-feeling]');
+  }
+
+  function renderPicker(){
+    const feelingName = feelings.find(f=>f.id===state.feeling)?.name || 'this';
+    const map = menuByFeeling[state.feeling] || menuByFeeling.worried;
+    const planSecs = (exercises[map.breathe]?.secs || 60) + (exercises[map.body]?.secs || 60) + (exercises[map.mind]?.secs || 60);
+    const planMins = Math.max(1, Math.round(planSecs / 60));
+    const firstTry = {
+      worried: { key: 'breathe', label: 'Breathe', why: 'Slow breaths tell your body "I'm safe."' },
+      mad: { key: 'body', label: 'Body', why: 'Give mad energy a safe job first.' },
+      sad: { key: 'body', label: 'Body', why: 'Kind body moves can help sad feelings.' },
+      wiggly: { key: 'body', label: 'Body', why: 'Use energy, then your brain can focus.' },
+    };
+    const rec = firstTry[state.feeling] || firstTry.worried;
+    const recId = recommendedExerciseId(state.feeling);
+    const coach = {
+      worried: 'Worried brains like slow breaths and real-world clues.',
+      mad: 'Mad energy needs a safe job, then a slow breath.',
+      sad: 'Sad feelings like kindness to your body and tiny good things.',
+      wiggly: 'Wiggly energy likes a quick move, then a focus game.',
+    };
+    view.innerHTML = `
+      <div>
+        <div style="font-weight:900; font-size:16px">Okay. For ${feelingName}, pick one:</div>
+        <div class="hint" style="margin-top:6px">${coach[state.feeling] || coach.worried}</div>
+
+        <div style="margin-top:12px">
+          <button class="big soft" id="startRec" aria-label="Start with ${rec.label}">Start with ${rec.label}</button>
+          <div class="hint" style="margin-top:8px">${rec.why}</div>
+        </div>
+
+        <div class="row">
+          <button class="pill" data-ex="${map.breathe}">Breathe</button>
+          <button class="pill" data-ex="${map.body}">Body</button>
+          <button class="pill" data-ex="${map.mind}">Mind</button>
+          <button class="pill" id="surprise" title="Pick for me" aria-label="Surprise me, pick an exercise">Surprise me</button>
+        </div>
+        <div class="hint" style="margin-top:10px">
+          Want a tiny plan? <button class="pill" id="all3" style="padding:8px 10px">Do all 3 (~${planMins} min)</button>
+        </div>
+        <div class="hint">There is no wrong choice. Try one for about a minute.</div>
+        <div class="controls">
+          <button class="btn secondary" id="back">Back</button>
+          <button class="btn secondary" id="home">Home</button>
+        </div>
+      </div>
+    `;
+    $('#back').onclick = () => { state.step='feelings'; render(); };
+    $('#home').onclick = () => { state.step='home'; state.feeling=null; state.exerciseId=null; render(); };
+    $('#startRec').onclick = () => {
+      vib(12);
+      state.exerciseOrigin = 'picker';
+      state.step = 'exercise';
+      state.exerciseId = recId;
+      render();
+    };
+    view.querySelectorAll('[data-ex]').forEach(btn => {
+      btn.onclick = () => { vib(12); state.exerciseOrigin = 'picker'; state.step='exercise'; state.exerciseId = btn.getAttribute('data-ex'); render(); };
+    });
+    $('#surprise').onclick = () => {
+      vib(12);
+      const pick = [map.breathe, map.body, map.mind][Math.floor(Math.random()*3)];
+      state.exerciseOrigin = 'picker';
+      state.step = 'exercise';
+      state.exerciseId = pick;
+      render();
+    };
+    $('#all3').onclick = () => {
+      vib(12);
+      state.sequence = [map.breathe, map.body, map.mind];
+      state.exerciseId = state.sequence[0];
+      state.exerciseOrigin = 'picker';
+      state.step = 'exercise';
+      render();
+    };
+    focusFirst('#startRec');
+  }
+
+  // Keep screen awake during timers (optional, device-only).
+  // Uses the Wake Lock API when available.
+  let wakeLockSentinel = null;
+  async function requestWakeLock(){
+    if (!state.keepAwake) return;
+    if (!(typeof navigator !== 'undefined' && navigator.wakeLock && typeof navigator.wakeLock.request === 'function')) return;
+    if (wakeLockSentinel) return;
+    try{
+      wakeLockSentinel = await navigator.wakeLock.request('screen');
+      try{ wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; }); }catch{}
+    }catch{}
+  }
+  function releaseWakeLock(){
+    try{ wakeLockSentinel?.release?.(); }catch{}
+    wakeLockSentinel = null;
+  }
+  try{
+    document.addEventListener('visibilitychange', () => {
+      // Wake locks are often released when the page is hidden.
+      if (document.visibilityState === 'visible'){
+        if (state.keepAwake && state.step === 'exercise' && state.running) requestWakeLock();
+      }
+    });
+  }catch{}
+
+  function stopTimer(){
+    if (state.raf) cancelAnimationFrame(state.raf);
+    state.raf = null;
+    state.startTs = null;
+    state.running = false;
+    releaseWakeLock();
+    stopSpeech();
+  }
+
+  function pauseTimer(){
+    if (!state.running) return;
+    const now = performance.now();
+    if (state.startTs) state.elapsedMs += (now - state.startTs);
+    if (state.raf) cancelAnimationFrame(state.raf);
+    state.raf = null;
+    state.startTs = null;
+    state.running = false;
+    releaseWakeLock();
+    stopSpeech();
+  }
+
+  function resumeTimer(total){
+    if (state.running) return;
+    state.running = true;
+    state.startTs = null;
+    requestWakeLock();
+    state.raf = requestAnimationFrame((ts) => tickTimer(ts, total));
+  }
+
+  function tickTimer(ts, total){
+    if (!state.running) return;
+    if (!state.startTs) state.startTs = ts;
+    const elapsed = state.elapsedMs + (ts - state.startTs);
+    const pct = Math.min(1, elapsed / total);
+    const fill = $('#fill');
+    const countdown = $('#countdown');
+    const timeBig = $('#timeBig');
+    const bar = fill?.parentElement;
+    const pct100 = +(pct*100).toFixed(1);
+    if (fill) fill.style.width = pct100 + '%';
+    if (bar && bar.getAttribute) bar.setAttribute('aria-valuenow', String(pct100));
+    const remaining = Math.max(0, Math.ceil((total - elapsed)/1000));
+    if (countdown) countdown.textContent = remaining ? `${remaining}s left` : 'Nice. Take one more slow breath.';
+    if (timeBig) timeBig.textContent = remaining ? String(remaining) : 'Done';
+    if (bar && bar.getAttribute) bar.setAttribute('aria-valuetext', remaining ? `${remaining} seconds left` : 'done');
+
+    // Breathing Buddy (only shown for breathe exercises).
+    try{
+      const bi = $('#buddyInner');
+      const bt = $('#buddyText');
+      if (bi && bt){
+        const reduceMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        if (reduceMotion){
+          bi.style.transform = 'scale(0.88)';
+          bt.textContent = 'Breathe slow';
+        }else{
+        // Calm Mode: slower + smaller motion (less stimulating).
+        const calm = document.documentElement?.dataset?.calm === '1';
+        const cycle = calm ? 10 : 8; // seconds per full in+out
+        const half = cycle / 2;
+        const t = (elapsed / 1000) % cycle;
+        const p = (t < half) ? (t / half) : (1 - ((t - half) / half));
+        const base = calm ? 0.82 : 0.78;
+        const amp = calm ? 0.22 : 0.32;
+        const scale = base + amp * p;
+        bi.style.transform = `scale(${scale.toFixed(3)})`;
+        bt.textContent = (t < half) ? 'Breathe in' : 'Breathe out';
+        }
+      }
+    }catch{}
+
+    if (elapsed < total) state.raf = requestAnimationFrame((t2) => tickTimer(t2, total));
+    else {
+      state.raf = null;
+      state.running = false;
+      state.timerDone = true;
+      releaseWakeLock();
+      const toggleBtn = $('#toggle');
+      if (toggleBtn){
+        toggleBtn.textContent = 'Done';
+        toggleBtn.disabled = true;
+        toggleBtn.style.opacity = '0.7';
+        toggleBtn.style.cursor = 'default';
+      }
+
+      // Tiny celebration + next action (kid-friendly). Don't auto-award a sticker,
+      // the kid still taps "I did it".
+      vib(40);
+      ding();
+      try{
+        const cd = $('#countdown');
+        if (cd) cd.textContent = 'Timer done. Take one slow breath... then tap "I did it" for your sticker.';
+        const bt = $('#buddyText');
+        if (bt) bt.textContent = 'Done. One more slow breath.';
+        const doneBtn = $('#done');
+        doneBtn?.focus?.();
+        // On small screens, make sure the "I did it" button is actually visible.
+        try{ doneBtn?.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: 'smooth' }); }catch{ try{ doneBtn?.scrollIntoView?.(); }catch{} }
+      }catch{}
+
+      // Read-aloud: give a tiny, clear finish cue.
+      // (Helpful for kids who are watching the buddy, not the words.)
+      try{
+        speakText('Timer done. Take one slow breath, then tap I did it for your sticker.');
+      }catch{}
+    }
+  }
+
+  function renderExercise(){
+    // If we launched a tool directly (from Home), infer the feeling from the exercise id.
+    if (!state.feeling && typeof state.exerciseId === 'string' && state.exerciseId.includes('_')){
+      const inferred = state.exerciseId.split('_')[0];
+      if (menuByFeeling[inferred]) state.feeling = inferred;
+    }
+
+    const ex = exercises[state.exerciseId] || exercises.worried_breathe;
+    const speechOk = (typeof window !== 'undefined') && ('speechSynthesis' in window);
+    if (!speechOk){
+      // Avoid confusing buttons on devices that do not support voice.
+      state.readAloud = false;
+      try{ stopSpeech(); }catch{}
+    }
+    const map = (state.feeling && menuByFeeling[state.feeling]) ? menuByFeeling[state.feeling] : null;
+    // Remember what we did last so "Continue" works on the home screen.
+    state.lastFeeling = state.feeling || state.lastFeeling;
+    state.lastExerciseId = ex.id;
+    save();
+    stopTimer();
+    state.elapsedMs = 0;
+    state.stepIndex = 0;
+    state.doneLock = false;
+    state.didStart = false;
+    state.timerDone = false;
+    const total = ex.secs * 1000;
+    const showTimer = !state.stepMode || state.timerInSteps;
+    // Breathing Buddy: show for "breathe" exercises, plus Hot Cocoa Breath (also a breathing exercise).
+    const showBuddy = showTimer && (String(ex.id).includes('breathe') || ex.id === 'any_cocoa');
+
+    const seqPos = Array.isArray(state.sequence) ? state.sequence.indexOf(ex.id) : -1;
+    const seqHint = (seqPos >= 0) ? `Step ${seqPos + 1} of ${state.sequence.length}` : '';
+    view.innerHTML = `
+      <div>
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px">
+          <div>
+            <div style="font-weight:900; font-size:16px">${ex.name}</div>
+            <div class="hint">About ${ex.secs} seconds${seqHint ? ` • ${seqHint}` : ''}</div>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center">
+            ${(ex.id==='any_reset10' && state.returnTo && state.returnTo.step) ? `<button class="pill" id="backPrev" title="Go back to what you were doing">Back to before</button>` : ''}
+            ${speechOk ? `
+              <button class="pill" id="read" aria-pressed="${state.readAloud ? 'true' : 'false'}">${state.readAloud ? 'Read: On' : 'Read: Off'}</button>
+              <button class="pill" id="readFull" title="${state.readAloud ? 'Read the whole exercise out loud' : 'Hear a quick sample (does not turn Read On)'}">${state.readAloud ? 'Read full' : 'Try voice'}</button>
+              ${state.stepMode ? `<button class="pill" id="sayStep" title="Say just this step out loud (does not turn Read On)">Say step</button>` : ''}
+              <button class="pill" id="stopVoice" title="Stop the voice">Stop voice</button>
+            ` : ''}
+            <button class="pill" id="steps" aria-pressed="${state.stepMode ? 'true' : 'false'}">${state.stepMode ? 'Steps: On' : 'Steps: Off'}</button>
+            ${state.stepMode ? `<button class="pill" id="stepTimer" aria-pressed="${state.timerInSteps ? 'true' : 'false'}">${state.timerInSteps ? 'Timer: On' : 'Timer: Off'}</button>` : ''}
+            <button class="pill" id="helpNow" title="Get help from a grownup">Need a grownup</button>
+            <button class="pill" id="quickReset" title="Do a quick 10-second reset">10s reset</button>
+            ${showTimer ? `<button class="pill" id="toggle">Start</button>` : ''}
+            <button class="pill" id="restart">Restart</button>
+          </div>
+        </div>
+
+        ${map ? `
+          <div class="row" style="margin-top:10px">
+            <div class="pill label" aria-hidden="true">Switch:</div>
+            <button class="pill" data-swap="${map.breathe}">Breathe</button>
+            <button class="pill" data-swap="${map.body}">Body</button>
+            <button class="pill" data-swap="${map.mind}">Mind</button>
+          </div>
+        ` : ''}
+
+        <div class="player">
+          ${showTimer ? `
+            <div class="bar" role="progressbar" aria-label="progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="starting">
+              <div class="fill" id="fill"></div>
+            </div>
+            <div class="timeBig" id="timeBig" aria-hidden="true">${ex.secs}</div>
+          ` : ''}
+
+          ${showBuddy ? `
+            <div class="buddy" aria-label="Breathing buddy">
+              <div class="buddyInner" id="buddyInner" aria-hidden="true"></div>
+              <div class="buddyText" id="buddyText">Ready</div>
+              <div class="buddyHint">Watch it grow (in)... then shrink (out). Calm Mode makes it slower.</div>
+            </div>
+          ` : ''}
+
+          <div class="script" id="script"></div>
+          ${state.stepMode ? `
+            <div class="controls" style="margin-top:10px">
+              <button class="btn secondary" id="prevStep">Prev step</button>
+              <button class="btn secondary" id="nextStep">Next step</button>
+            </div>
+          ` : ''}
+          <div class="hint" id="countdown" aria-live="polite">${showTimer ? 'Ready. Tap Start when you want.' : 'No timer. Use Next step when you are ready.'}</div>
+          ${state.keyHints ? `<div class="hint" id="keyHints">Keyboard: Space pauses, R restarts, Esc goes back, H goes home.</div>` : ''}
+        </div>
+
+        <div class="controls">
+          <button class="btn secondary" id="back">Back</button>
+          <button class="btn secondary" id="home">Home</button>
+          ${(ex.id==='any_reset10' && state.returnTo && state.returnTo.step) ? '<button class="btn secondary" id="backPrevBig">Back to before</button>' : ''}
+          ${(ex.id==='any_reset10' && !state.returnTo && !state.feeling) ? '<button class="btn secondary" id="pickFeeling">Pick a feeling</button>' : ''}
+          <button class="btn secondary" id="another">Another one</button>
+          <button class="btn primary" id="done">I did it</button>
+        </div>
+        <div class="hint">If you want, ask a grownup for a hug or help too.</div>
+      </div>
+    `;
+
+    const script = $('#script');
+    const prevStep = $('#prevStep');
+    const nextStep = $('#nextStep');
+    function renderScript(){
+      if (!script) return;
+      if (!state.stepMode){
+        script.innerHTML = ex.lines.map(l=>`<div>• ${l}</div>`).join('');
+        return;
+      }
+      const totalSteps = ex.lines.length;
+      const idx = Math.max(0, Math.min(state.stepIndex, totalSteps - 1));
+      state.stepIndex = idx;
+      const line = ex.lines[idx] || '';
+      script.innerHTML = `
+        <div style="font-weight:900">Step ${idx + 1} of ${totalSteps}</div>
+        <div style="margin-top:8px">• ${line}</div>
+        <div class="hint" style="margin-top:10px">Tip: you can tap Next even if you feel a little wiggly. One step at a time.</div>
+      `;
+
+      // Make step buttons feel predictable: disable at ends.
+      if (prevStep){
+        const atStart = idx <= 0;
+        prevStep.disabled = atStart;
+        prevStep.style.opacity = atStart ? '0.55' : '1';
+        prevStep.style.cursor = atStart ? 'default' : 'pointer';
+      }
+      if (nextStep){
+        const atEnd = idx >= totalSteps - 1;
+        nextStep.disabled = atEnd;
+        nextStep.style.opacity = atEnd ? '0.55' : '1';
+        nextStep.style.cursor = atEnd ? 'default' : 'pointer';
+      }
+    }
+    renderScript();
+
+    // If Steps mode is on and Read-aloud is on, speak the current step right away.
+    // (This helps kids who rely on audio cues, especially when the timer is off.)
+    try{
+      if (state.stepMode && state.readAloud) speakStep(ex);
+    }catch{}
+
+    const stepsBtn = $('#steps');
+    if (stepsBtn){
+      const syncStepsBtn = () => {
+        stepsBtn.setAttribute('aria-pressed', state.stepMode ? 'true' : 'false');
+        stepsBtn.textContent = state.stepMode ? 'Steps: On' : 'Steps: Off';
+      };
+      syncStepsBtn();
+      stepsBtn.onclick = () => {
+        vib(12);
+        state.stepMode = !state.stepMode;
+        save();
+        renderExercise();
+      };
+    }
+
+    const stepTimerBtn = $('#stepTimer');
+    if (stepTimerBtn){
+      const syncStepTimerBtn = () => {
+        stepTimerBtn.setAttribute('aria-pressed', state.timerInSteps ? 'true' : 'false');
+        stepTimerBtn.textContent = state.timerInSteps ? 'Timer: On' : 'Timer: Off';
+      };
+      syncStepTimerBtn();
+      stepTimerBtn.onclick = () => {
+        vib(12);
+        state.timerInSteps = !state.timerInSteps;
+        save();
+        renderExercise();
+      };
+    }
+
+    if (prevStep && nextStep){
+      prevStep.onclick = () => {
+        vib(12);
+        if (prevStep.disabled) return;
+        state.didStart = true;
+        state.stepIndex = Math.max(0, state.stepIndex - 1);
+        renderScript();
+        speakStep(ex);
+      };
+      nextStep.onclick = () => {
+        vib(12);
+        if (nextStep.disabled) return;
+        state.didStart = true;
+        state.stepIndex = Math.min(ex.lines.length - 1, state.stepIndex + 1);
+        renderScript();
+        speakStep(ex);
+      };
+    }
+
+    const readBtn = $('#read');
+    if (readBtn){
+      if (!('speechSynthesis' in window)){
+        readBtn.style.display = 'none';
+      }else{
+        const syncReadBtn = () => {
+          readBtn.setAttribute('aria-pressed', state.readAloud ? 'true' : 'false');
+          readBtn.textContent = state.readAloud ? 'Read: On' : 'Read: Off';
+        };
+        syncReadBtn();
+        readBtn.onclick = () => {
+          if (state.bedtimeMode && !state.readAloud){
+            vib(12);
+            showMessage('Bedtime mode keeps voice off. If you want voice, turn Bedtime off in Settings.', 'OK', 'Bedtime');
+            return;
+          }
+          state.readAloud = !state.readAloud;
+          save();
+          try{ syncReadAloudBtn?.(); }catch{}
+          syncReadBtn();
+          try{
+            const rf = $('#readFull');
+            if (rf){
+              // Keep this enabled even when Read is Off.
+              // When Read is Off, this button plays a quick sample.
+              rf.disabled = false;
+              rf.style.opacity = '1';
+              rf.title = state.readAloud
+                ? 'Read the whole exercise out loud'
+                : 'Hear a quick sample (does not turn Read On)';
+            }
+          }catch{}
+          if (state.readAloud) (state.stepMode ? speakStep(ex) : speakExercise(ex));
+          else stopSpeech();
+        };
+      }
+    }
+
+    const readFullBtn = $('#readFull');
+    if (readFullBtn){
+      if (!('speechSynthesis' in window)){
+        readFullBtn.style.display = 'none';
+      }else{
+        // If Read is On: read the whole exercise.
+        // If Read is Off: play a tiny sample without changing the setting.
+        const sync = () => {
+          readFullBtn.disabled = false;
+          readFullBtn.style.opacity = '1';
+          readFullBtn.title = state.readAloud
+            ? 'Read the whole exercise out loud'
+            : 'Hear a quick sample (does not turn Read On)';
+        };
+        sync();
+        readFullBtn.onclick = async () => {
+          vib(12);
+          if (state.bedtimeMode){
+            await showMessage('Bedtime mode keeps voice off. If you want voice, turn Bedtime off in Settings.', 'OK', 'Bedtime');
+            return;
+          }
+          if (state.readAloud){
+            speakExercise(ex);
+            return;
+          }
+          // Sample: name + first step.
+          const first = (ex.lines && ex.lines[0]) ? ex.lines[0] : '';
+          const sample = first ? `${ex.name}. ${first}` : ex.name;
+          forceSpeakText(sample);
+          await showMessage('That was a quick sample. If you want it to read everything, turn "Read: On".', 'OK', 'Voice');
+        };
+      }
+    }
+
+    const sayStepBtn = $('#sayStep');
+    if (sayStepBtn){
+      if (!('speechSynthesis' in window)){
+        sayStepBtn.style.display = 'none';
+      }else{
+        sayStepBtn.onclick = async () => {
+          vib(12);
+          if (state.bedtimeMode){
+            await showMessage('Bedtime mode keeps voice off. If you want voice, turn Bedtime off in Settings.', 'OK', 'Bedtime');
+            return;
+          }
+          const line = ex.lines?.[state.stepIndex] || ex.lines?.[0] || ex.name;
+          forceSpeakText(line);
+        };
+      }
+    }
+
+    const stopVoiceBtn = $('#stopVoice');
+    if (stopVoiceBtn){
+      if (!('speechSynthesis' in window)){
+        stopVoiceBtn.style.display = 'none';
+      }else{
+        stopVoiceBtn.onclick = () => {
+          vib(12);
+          stopSpeech();
+        };
+      }
+    }
+
+    const helpNowBtn = $('#helpNow');
+    if (helpNowBtn){
+      helpNowBtn.onclick = () => {
+        vib(12);
+        stopTimer();
+        state.elapsedMs = 0;
+        // Preserve any active plan (sequence) so returning doesn't feel "lost".
+        state.returnTo = { step: 'exercise', feeling: state.feeling, exerciseId: state.exerciseId, sequence: state.sequence };
+        state.step = 'helpnow';
+        render();
+      };
+    }
+
+    const quickResetBtn = $('#quickReset');
+    if (quickResetBtn){
+      quickResetBtn.onclick = () => {
+        vib(12);
+        stopTimer();
+        state.elapsedMs = 0;
+        // Make this feel like a tiny "panic button" without adding scary language.
+        // Remember where we came from, so the kid can hop back after the reset.
+        state.returnTo = { step: 'exercise', feeling: state.feeling, exerciseId: state.exerciseId, sequence: state.sequence };
+        state.sequence = null;
+        state.feeling = null;
+        state.exerciseOrigin = 'home';
+        state.exerciseId = 'any_reset10';
+        state.step = 'exercise';
+        render();
+      };
+    }
+
+    const backPrevBtn = $('#backPrev');
+    if (backPrevBtn){
+      backPrevBtn.onclick = () => {
+        vib(12);
+        const r = state.returnTo;
+        state.returnTo = null;
+        if (r && r.step){
+          state.step = r.step;
+          state.feeling = r.feeling ?? state.feeling;
+          state.exerciseId = r.exerciseId ?? state.exerciseId;
+          state.sequence = r.sequence ?? state.sequence;
+          render();
+          return;
+        }
+        state.step = 'home';
+        render();
+      };
+    }
+
+    const backPrevBig = $('#backPrevBig');
+    if (backPrevBig){
+      backPrevBig.onclick = () => {
+        vib(12);
+        const r = state.returnTo;
+        state.returnTo = null;
+        if (r && r.step){
+          state.step = r.step;
+          state.feeling = r.feeling ?? state.feeling;
+          state.exerciseId = r.exerciseId ?? state.exerciseId;
+          state.sequence = r.sequence ?? state.sequence;
+          render();
+          return;
+        }
+        state.step = 'home';
+        render();
+      };
+    }
+
+    state.running = false;
+    // Don't auto-start the timer. Let the kid read first.
+
+    if (showTimer){
+      focusFirst('#toggle');
+      const toggleBtn = $('#toggle');
+      toggleBtn.onclick = () => {
+        vib(12);
+        if (state.running){
+          pauseTimer();
+          toggleBtn.textContent = 'Resume';
+          const cd = $('#countdown');
+          if (cd) cd.textContent = 'Paused';
+          try{ const bt = $('#buddyText'); if (bt) bt.textContent = 'Paused'; }catch{}
+          return;
+        }
+        // Starting or resuming
+        state.didStart = true;
+        toggleBtn.textContent = 'Pause';
+        try{ const bt = $('#buddyText'); if (bt) bt.textContent = 'Breathe in'; }catch{}
+        resumeTimer(total);
+        (state.stepMode ? speakStep(ex) : speakStartCue(ex));
+      };
+    }else{
+      focusFirst('#nextStep');
+    }
+
+    $('#restart').onclick = () => { vib(12); renderExercise(); };
+
+    view.querySelectorAll('[data-swap]').forEach(btn => {
+      btn.onclick = () => {
+        vib(12);
+        stopTimer();
+        state.elapsedMs = 0;
+        state.sequence = null;
+        state.exerciseId = btn.getAttribute('data-swap');
+        state.step = 'exercise';
+        render();
+      };
+    });
+
+    $('#another').onclick = () => {
+      vib(12);
+      stopTimer();
+      state.elapsedMs = 0;
+      state.sequence = null;
+      state.exerciseId = nextExerciseInFeeling(ex.id);
+      state.step = 'exercise';
+      render();
+    };
+    $('#back').onclick = async () => {
+      vib(12);
+      // If the timer is running, avoid accidental exits.
+      if (state.running){
+        const ok = await askConfirm('Pause the timer and go back?', 'Pause + back', 'Keep going', 'Timer');
+        if (!ok) return;
+      }
+      pauseTimer();
+      state.elapsedMs = 0;
+      // If a mini plan is active, don't accidentally erase it.
+      // Ask first (kid-safe, grownup-friendly).
+      if (Array.isArray(state.sequence) && state.sequence.length){
+        const ok = await askConfirm('Pause your mini plan?', 'Pause plan', 'Keep going', 'Mini plan');
+        if (!ok) return;
+        const idx = Math.max(0, state.sequence.indexOf(ex.id));
+        state.pausedPlan = { sequence: state.sequence.slice(), index: idx, feeling: (state.feeling ?? null) };
+        state.sequence = null;
+        state.nextExerciseId = null;
+        save();
+        state.step = 'home';
+        render();
+        return;
+      }
+      // If the kid started an exercise straight from Home (quick tools, random, continue),
+      // Back should return to Home. If they picked a feeling first, Back returns to the picker.
+      // If they came from the Feelings screen and chose "Not sure", Back should return to Feelings.
+      state.step = (state.exerciseOrigin === 'home')
+        ? 'home'
+        : (state.feeling ? 'picker' : (state.exerciseOrigin === 'feelings' ? 'feelings' : 'home'));
+      render();
+    };
+    $('#home').onclick = async () => {
+      vib(12);
+      // If the timer is running, avoid accidental exits.
+      if (state.running){
+        const ok = await askConfirm('Pause the timer and go Home?', 'Pause + Home', 'Keep going', 'Timer');
+        if (!ok) return;
+      }
+      pauseTimer();
+      state.elapsedMs = 0;
+      if (Array.isArray(state.sequence) && state.sequence.length){
+        const ok = await askConfirm('Pause your mini plan and go Home?', 'Pause + Home', 'Keep going', 'Mini plan');
+        if (!ok) return;
+        const idx = Math.max(0, state.sequence.indexOf(ex.id));
+        state.pausedPlan = { sequence: state.sequence.slice(), index: idx, feeling: (state.feeling ?? null) };
+        state.sequence = null;
+        state.nextExerciseId = null;
+        save();
+      }
+      state.step = 'home';
+      render();
+    };
+
+    const pickFeelingBtn = $('#pickFeeling');
+    if (pickFeelingBtn){
+      pickFeelingBtn.onclick = () => {
+        vib(12);
+        stopTimer();
+        state.elapsedMs = 0;
+        // After a quick reset, it can help to pick a feeling next.
+        state.sequence = null;
+        state.nextExerciseId = null;
+        state.returnTo = null;
+        state.step = 'feelings';
+        render();
+      };
+    }
+
+    $('#done').onclick = async () => {
+      if (state.doneLock) return;
+
+      // If the timer is still running, avoid accidental sticker taps.
+      // (Kid-safe: pause first, then ask.)
+      if (state.running){
+        const ok = await askConfirm('Pause the timer and get your sticker?', 'Pause + sticker', 'Keep going', 'Timer');
+        if (!ok) return;
+        pauseTimer();
+      }
+
+      // Gentle guard against accidental stickers.
+      // If the kid hasn't started the timer or moved through steps, double-check.
+      if (!state.timerDone && !state.didStart){
+        const ok = await askConfirm('Did you try the exercise?', 'Yes, I tried', 'Not yet', 'Quick check');
+        if (!ok) return;
+        // Mark as started so we don't loop on the same tap.
+        state.didStart = true;
+      }
+
+      state.doneLock = true;
+      vib(25);
+      try{
+        const d = $('#done');
+        if (d){
+          d.disabled = true;
+          d.style.opacity = '0.85';
+          d.textContent = 'Sticker earned';
+        }
+      }catch{}
+      stopTimer();
+      state.elapsedMs = 0;
+      state.completed += 1;
+      state.lastEncouragement = pickEncouragement();
+      const stickers = ['⭐','🌟','✨','🏅','🦕','🦄','🐉','🧠','🌈','🍀'];
+      state.lastSticker = stickers[Math.floor(Math.random()*stickers.length)];
+      save();
+
+      if (Array.isArray(state.sequence)){
+        const idx = state.sequence.indexOf(ex.id);
+        const next = (idx >= 0) ? state.sequence[idx + 1] : null;
+        if (next){
+          // Show a quick celebration screen between steps so the kid gets the reward.
+          state.nextExerciseId = next;
+          state.step = 'between';
+          render();
+          return;
+        }
+        state.sequence = null;
+      }
+
+      state.step = 'done';
+      render();
+    };
+
+    clearKeyHandler();
+    state.keyHandler = (e) => {
+      // Simple keyboard shortcuts (helpful for iPad keyboard).
+      // Don't hijack typing in Settings inputs, or when a modal is open.
+      try{
+        const t = e?.target;
+        const tag = (t && t.tagName) ? String(t.tagName).toLowerCase() : '';
+        const typing = (tag === 'input' || tag === 'textarea' || tag === 'select' || t?.isContentEditable);
+        const modalOpen = (() => {
+          const bd = $('#modalBackdrop');
+          return !!(bd && bd.style && bd.style.display && bd.style.display !== 'none');
+        })();
+        if (typing || modalOpen) return;
+      }catch{}
+
+      if (e.key === ' '){
+        e.preventDefault();
+        $('#toggle')?.click();
+      }
+
+      // Steps mode helpers (keyboard): arrow keys move between steps.
+      if (state.stepMode){
+        if (e.key === 'ArrowLeft'){
+          e.preventDefault();
+          $('#prevStep')?.click();
+        }
+        if (e.key === 'ArrowRight'){
+          e.preventDefault();
+          $('#nextStep')?.click();
+        }
+      }
+
+      if (e.key === 'r' || e.key === 'R') $('#restart')?.click();
+      if (e.key === 'd' || e.key === 'D') $('#done')?.click();
+      if (e.key === 'Escape') $('#back')?.click();
+      if (e.key === 'h' || e.key === 'H') $('#home')?.click();
+
+      // Show a tiny hint after the first time a keyboard is used.
+      if (!state.keyHints && (e.key === ' ' || e.key === 'r' || e.key === 'R' || e.key === 'Escape')){
+        state.keyHints = true;
+        const player = view.querySelector('.player');
+        if (player && !$('#keyHints')){
+          const d = document.createElement('div');
+          d.className = 'hint';
+          d.id = 'keyHints';
+          d.textContent = 'Keyboard: Space pauses, R restarts, D = I did it, Esc goes back, H goes home.';
+          player.appendChild(d);
+        }
+      }
+    };
+    window.addEventListener('keydown', state.keyHandler);
+  }
+
+  function renderDone(){
+    const map = (state.feeling && menuByFeeling[state.feeling]) ? menuByFeeling[state.feeling] : null;
+    const prizeTime = !!(state.completed && (state.completed % STICKER_GOAL === 0));
+    view.innerHTML = `
+      <div>
+        <div style="font-weight:1000; font-size:18px">Nice work.</div>
+        <div class="hint">You earned a sticker ${state.lastSticker || '⭐'}</div>
+        ${prizeTime ? `
+          <div class="hint" style="font-weight:900">Prize time! That is ${STICKER_GOAL} stickers.</div>
+          <div class="controls" style="margin-top:10px">
+            <button class="btn secondary" id="prizeIdeas">Prize ideas (ask a grownup)</button>
+          </div>
+          <div class="hint" style="margin-top:6px">You and a grownup decide the prize. Calm Kit does not save prize info.</div>
+        ` : ''}
+        ${state.lastEncouragement ? `<div class="hint">${state.lastEncouragement}</div>` : ''}
+        <div class="hint">How do you feel now?</div>
+        <div class="grid" style="margin-top:12px">
+          <button class="tile" id="better"><strong>Better</strong><span>Good job, brain.</span></button>
+          <button class="tile" id="notyet"><strong>Not yet</strong><span>Let's try another one.</span></button>
+        </div>
+        <div class="grid">
+          <button class="tile" id="same"><strong>Same one again</strong><span>Repeat this exercise</span></button>
+          <button class="tile" id="helpnow"><strong>Need a grownup</strong><span>If you feel unsafe or super upset</span></button>
+        </div>
+        <div class="grid">
+          <button class="tile" id="reset10"><strong>10-second reset</strong><span>Drop shoulders + slow exhale</span></button>
+          <button class="tile" id="surprise"><strong>Surprise me</strong><span>Random calm exercise</span></button>
+        </div>
+        ${map ? '' : `
+        <div class="grid">
+          <button class="tile" id="pickFeeling"><strong>Pick a feeling</strong><span>Worried, mad, sad, too wiggly</span></button>
+          <button class="tile" id="home2"><strong>Home</strong><span>Back to the start screen</span></button>
+        </div>
+        `}
+
+        <div class="card" style="margin-top:12px; background:#f8fafc">
+          <div style="font-weight:900">Tiny next steps (optional)</div>
+          <div class="script" style="margin-top:8px">
+            <div>• Get a sip of water.</div>
+            <div>• Stretch your arms (reach up like a tree).</div>
+            <div>• Ask a grownup for a hug or help if you want.</div>
+          </div>
+          <div class="controls" style="margin-top:10px">
+            <button class="btn secondary" id="sayCalmer" title="Read this out loud">Say: "I feel a little calmer now."</button>
+          </div>
+          <div class="hint" style="margin-top:8px">(Works on devices that support read-aloud.)</div>
+        </div>
+        ${map ? `
+        <div class="grid">
+          <button class="tile" id="plan"><strong>3-step plan</strong><span>Breathe, Body, Mind (about 3 min)</span></button>
+          <button class="tile" id="switch2"><strong>Different feeling</strong><span>Pick a new one</span></button>
+        </div>
+        ` : ''}
+        <div class="controls">
+          <button class="btn secondary" id="picker">Back</button>
+          <button class="btn secondary" id="home">Home</button>
+          ${map ? '' : '<button class="btn secondary" id="switch">Different feeling</button>'}
+          <button class="btn danger" id="reset">Reset stickers (grownup)</button>
+        </div>
+        <div class="hint" style="margin-top:8px">Grownup: press and hold “Reset stickers” for 2 seconds.</div>
+      </div>
+    `;
+    $('#better').onclick = () => { state.step='home'; state.feeling=null; state.exerciseId=null; render(); };
+
+    const prizeIdeasBtn = $('#prizeIdeas');
+    if (prizeIdeasBtn){
+      prizeIdeasBtn.onclick = async () => {
+        vib(12);
+        await showMessage(
+          `Prize ideas (pick one with a grownup):\n\n• 10 minutes of a game together\n• Pick the next bedtime story\n• Extra cozy time (blanket + cuddle)\n• Choose the music for one song\n• Pick a small snack (grownup chooses what)\n• Draw together for 10 minutes\n\nBig prizes are not required. Tiny is fine.`,
+          'OK',
+          'Prize ideas'
+        );
+      };
+    }
+
+    const sayCalmer = $('#sayCalmer');
+    if (sayCalmer){
+      if (!('speechSynthesis' in window)){
+        sayCalmer.disabled = true;
+        sayCalmer.style.opacity = '0.6';
+        sayCalmer.title = 'Read-aloud is not supported on this device.';
+      }
+      sayCalmer.onclick = () => {
+        vib(12);
+        // Bedtime mode keeps voice off (avoid surprising sound at night).
+        if (state.bedtimeMode){
+          showMessage('Bedtime mode keeps voice off. If you want voice, turn Bedtime off in Settings.', 'OK', 'Bedtime');
+          return;
+        }
+        forceSpeakText('I feel a little calmer now.');
+      };
+    }
+
+    $('#notyet').onclick = () => {
+      vib(12);
+      // If we came from a feeling plan, cycle Breathe → Body → Mind.
+      // If we came from an Anytime tool (no feeling), cycle through Anytime tools instead.
+      if (state.feeling && menuByFeeling[state.feeling]){
+        const map = menuByFeeling[state.feeling];
+        const order = [map.breathe, map.body, map.mind];
+        const idx = Math.max(0, order.indexOf(state.exerciseId));
+        state.exerciseId = order[(idx + 1) % order.length];
+        state.step='exercise';
+        render();
+        return;
+      }
+      state.feeling = null;
+      state.sequence = null;
+      state.exerciseId = nextExerciseInFeeling(state.exerciseId);
+      state.step = 'exercise';
+      render();
+    };
+    $('#same').onclick = () => {
+      vib(12);
+      state.step = 'exercise';
+      // Repeat the same exercise.
+      render();
+    };
+    $('#picker').onclick = () => {
+      vib(12);
+      state.step = state.feeling ? 'picker' : 'feelings';
+      render();
+    };
+    $('#home').onclick = () => { state.step='home'; render(); };
+
+    const pickFeelingBtn = $('#pickFeeling');
+    if (pickFeelingBtn) pickFeelingBtn.onclick = () => { vib(12); state.step='feelings'; state.feeling=null; state.exerciseId=null; render(); };
+    const home2Btn = $('#home2');
+    if (home2Btn) home2Btn.onclick = () => { vib(12); state.step='home'; render(); };
+
+    const switchBtn = $('#switch');
+    if (switchBtn) switchBtn.onclick = () => { state.step='feelings'; state.feeling=null; state.exerciseId=null; render(); };
+
+    const switch2Btn = $('#switch2');
+    if (switch2Btn) switch2Btn.onclick = () => { vib(12); state.step='feelings'; state.feeling=null; state.exerciseId=null; render(); };
+
+    $('#helpnow').onclick = () => { vib(12); state.returnTo = { step: 'done', feeling: state.feeling, exerciseId: state.exerciseId, sequence: null }; state.step='helpnow'; render(); };
+    $('#reset10').onclick = () => { vib(12); state.step='exercise'; state.exerciseId='any_reset10'; state.feeling=null; state.sequence=null; render(); };
+    $('#surprise').onclick = () => {
+      vib(12);
+      const pick = pickRandomExerciseId(state.exerciseId);
+      state.feeling = null;
+      state.sequence = null;
+      state.exerciseId = pick;
+      state.step = 'exercise';
+      render();
+    };
+    const planBtn = $('#plan');
+    if (planBtn) planBtn.onclick = () => {
+      vib(12);
+      const m = menuByFeeling[state.feeling] || null;
+      if (!m){ state.step = 'picker'; render(); return; }
+      state.sequence = [m.breathe, m.body, m.mind];
+      state.exerciseId = state.sequence[0];
+      state.step = 'exercise';
+      render();
+    };
+    // Grownup-friendly, kid-resistant: press-and-hold to reset.
+    const resetBtn = $('#reset');
+    if (resetBtn){
+      attachHoldToConfirm(resetBtn, {
+        holdMs: 2000,
+        label: 'Reset stickers (grownup)',
+        holdingLabel: 'Keep holding...',
+        onConfirm: () => {
+          askConfirm('Reset stickers to 0 on this device?', 'Reset', 'Cancel', 'Grownup check').then((ok) => {
+            if (!ok) return;
+            state.completed = 0;
+            state.lastSticker = null;
+            save();
+            render();
+          });
+        }
+      });
+    }
+    focusFirst('#better');
+  }
+
+  function renderBetween(){
+    const sticker = state.lastSticker || '⭐';
+    const nextId = state.nextExerciseId;
+    const seqLen = Array.isArray(state.sequence) ? state.sequence.length : 0;
+    const idx = (Array.isArray(state.sequence) && state.exerciseId) ? state.sequence.indexOf(state.exerciseId) : -1;
+    const nextName = nextId ? friendlyNextName(nextId) : 'Next';
+    const stepHint = (seqLen && idx >= 0) ? `Step ${idx + 1} of ${seqLen}` : '';
+    view.innerHTML = `
+      <div>
+        <div style="font-weight:1000; font-size:18px">Sticker earned ${sticker}</div>
+        <div class="hint">Nice work. Tiny wins count.</div>
+        ${stepHint ? `<div class="hint">${stepHint}</div>` : ''}
+        <div class="card" style="margin-top:12px; background:#f8fafc">
+          <div style="font-weight:900">Ready for the next step?</div>
+          <div class="script" style="margin-top:8px">Next: <strong>${nextName}</strong></div>
+        </div>
+        <div class="controls">
+          <button class="btn primary" id="next">Next step</button>
+          <button class="btn secondary" id="stop">Stop the plan</button>
+        </div>
+      </div>
+    `;
+
+    $('#next').onclick = () => {
+      vib(12);
+      const id = state.nextExerciseId;
+      state.nextExerciseId = null;
+      if (!id){ state.step = 'done'; render(); return; }
+      state.exerciseId = id;
+      state.step = 'exercise';
+      render();
+    };
+    $('#stop').onclick = () => {
+      vib(12);
+      state.nextExerciseId = null;
+      state.sequence = null;
+      state.step = 'done';
+      render();
+    };
+    focusFirst('#next');
+  }
+
+  function render(){
+    // Helpful on small screens: each view change starts at the top.
+    // Note: ScrollBehavior supports 'auto'|'smooth'. Some browsers throw on unknown values.
+    try{ window.scrollTo({ top: 0, left: 0, behavior: 'auto' }); }catch{ try{ window.scrollTo(0,0); }catch{} }
+    // Screen-reader friendliness: mark the main region busy during swaps.
+    try{ view?.setAttribute?.('aria-busy', 'true'); }catch{}
+    clearKeyHandler();
+    // Safety fallback: if the step is unknown (or state got corrupted), go Home.
+    if (!state.step || !['home','helpnow','feelings','picker','exercise','between','done'].includes(state.step)){
+      state.step = 'home';
+    }
+    if (state.step==='home') return renderHome();
+    if (state.step==='helpnow') return renderHelpNow();
+    if (state.step==='feelings') return renderFeelings();
+    if (state.step==='picker') return renderPicker();
+    if (state.step==='exercise') return renderExercise();
+    if (state.step==='between') return renderBetween();
+    if (state.step==='done') return renderDone();
+  }
+
+  // Whenever we render a view, clear aria-busy after the DOM is updated.
+  // (We do it in a microtask so it happens after innerHTML changes.)
+  const _render = render;
+  render = function(){
+    const r = _render();
+    try{ Promise.resolve().then(() => { try{ view?.removeAttribute?.('aria-busy'); }catch{}; }); }catch{}
+    return r;
+  };
+
+  // Calm Mode toggle (global UI)
+  const calmBtn = $('#calmBtn');
+  const dimBtn = $('#dimBtn');
+  const buzzBtn = $('#buzzBtn');
+  const dingBtn = $('#dingBtn');
+  const keepAwakeBtn = document.createElement('button');
+  const readAloudBtn = $('#readAloudBtn');
+  const helpHeaderBtn = $('#helpHeaderBtn');
+  const resetHeaderBtn = $('#resetHeaderBtn');
+  const bedtimeHeaderBtn = $('#bedtimeHeaderBtn');
+  const bigTextBtn = $('#bigTextBtn');
+  const bedtimeBtn = document.createElement('button');
+  bedtimeBtn.className = 'pill';
+  bedtimeBtn.id = 'bedtimeBtn';
+  bedtimeBtn.title = 'Bedtime mode: dim + calm, no buzzing';
+  const settingsBtn = $('#settingsBtn');
+  const settingsPanel = $('#settingsPanel');
+  const grownupNameInput = $('#grownupName');
+  const grownupWhereInput = $('#grownupWhere');
+
+  // Add Bedtime button into settings row (next to the other toggles).
+  try{ settingsPanel?.querySelector('.row')?.appendChild(bedtimeBtn); }catch{}
+
+  // Keep screen awake toggle (if supported). This is device-only.
+  keepAwakeBtn.className = 'pill';
+  keepAwakeBtn.id = 'keepAwakeBtn';
+  keepAwakeBtn.title = 'Keep the screen awake during a timer (if supported)';
+  try{ settingsPanel?.querySelector('.row')?.appendChild(keepAwakeBtn); }catch{}
+
+  // Favorites (local only): 3 quick "Anytime" tools shown on Home.
+  const favWrap = document.createElement('div');
+  favWrap.className = 'field';
+  favWrap.innerHTML = `
+    <label>⭐ Favorites (3 quick tools)</label>
+    <div class="hint" style="margin-top:0">Tap a favorite button to switch it. This stays on this device.</div>
+    <div class="row" style="margin-top:10px">
+      <button class="pill" id="fav1" title="Change Favorite 1">Fav 1</button>
+      <button class="pill" id="fav2" title="Change Favorite 2">Fav 2</button>
+      <button class="pill" id="fav3" title="Change Favorite 3">Fav 3</button>
+    </div>
+    <div class="hint" style="margin-top:10px">Favorites are picked from the Anytime tools.</div>
+  `;
+  try{ settingsPanel?.appendChild(favWrap); }catch{}
+
+  function cycleFavorite(slotIndex){
+    const list = normalizeFavorites(state.favorites);
+    const current = list[slotIndex] || ANYTIME_ORDER[0];
+    const pool = ANYTIME_ORDER.filter(id => !!exercises[id]);
+    const idx = Math.max(0, pool.indexOf(current));
+    let next = pool[(idx + 1) % pool.length];
+    // Avoid duplicates across the 3 favorites when possible.
+    const taken = new Set(list);
+    let guard = 0;
+    while (taken.has(next) && guard < pool.length){
+      guard++;
+      next = pool[(idx + 1 + guard) % pool.length];
+    }
+    list[slotIndex] = next;
+    state.favorites = normalizeFavorites(list);
+    syncFavoriteBtns();
+    save();
+  }
+
+  function syncFavoriteBtns(){
+    const list = normalizeFavorites(state.favorites);
+    const b1 = $('#fav1');
+    const b2 = $('#fav2');
+    const b3 = $('#fav3');
+    if (b1) b1.textContent = `Fav 1: ${exLabel(list[0])}`;
+    if (b2) b2.textContent = `Fav 2: ${exLabel(list[1])}`;
+    if (b3) b3.textContent = `Fav 3: ${exLabel(list[2])}`;
+  }
+
+  // Reset (local only)
+  const resetLocalBtn = document.createElement('button');
+  resetLocalBtn.className = 'pill';
+  resetLocalBtn.id = 'resetLocalBtn';
+  resetLocalBtn.textContent = 'Reset (this device)';
+  resetLocalBtn.title = 'Grownup: press and hold to clear stickers and settings on this device';
+  // Add it to the settings row.
+  try{ settingsPanel?.querySelector('.row')?.appendChild(resetLocalBtn); }catch{}
+  if (resetLocalBtn){
+    const doReset = async () => {
+      const ok = await askConfirm('Reset Calm Kit on this device? This clears stickers + settings.', 'Reset', 'Cancel', 'Grownup check');
+      if (!ok) return;
+      // Just in case a wake lock is active, release it.
+      try{ releaseWakeLock(); }catch{}
+      try{ localStorage.removeItem('calmkit'); }catch{}
+      try{
+        // Clear our SW cache too, so nothing feels "stuck".
+        if ('caches' in window){
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => (k.startsWith('calm-kit-') ? caches.delete(k) : null)));
+        }
+      }catch{}
+      // Reset in-memory state to defaults.
+      state.completed = 0;
+      state.lastSticker = null;
+      state.readAloud = false;
+      state.stepMode = false;
+      state.timerInSteps = false;
+      state.calmMode = false;
+      state.dimMode = false;
+      state.bigText = false;
+      state.buzz = true;
+      state.ding = false;
+      state.keepAwake = false;
+      state.bedtimeMode = false;
+      state.bedtimePrev = null;
+      state.lastFeeling = null;
+      state.lastExerciseId = null;
+      state.settingsOpen = true;
+      state.grownupName = '';
+      state.grownupWhere = '';
+      state.favorites = ['any_reset10','any_breathe','any_cocoa'];
+      state.showMoreTools = false;
+      state.pausedPlan = null;
+      state.keyHints = false;
+      state.returnTo = null;
+      state.sequence = null;
+      state.nextExerciseId = null;
+      applyCalmMode();
+      applyDimMode();
+      applyBigText();
+      syncStickerPill();
+      syncCalmBtn();
+      syncDimBtn();
+      syncBuzzBtn();
+      syncDingBtn();
+      syncKeepAwakeBtn();
+      syncBedtimeBtn();
+      syncReadAloudBtn();
+      syncBigTextBtn();
+      syncSettings();
+      syncGrownupFields();
+      syncFavoriteBtns();
+      render();
+    };
+
+    attachHoldToConfirm(resetLocalBtn, {
+      holdMs: 2000,
+      label: 'Reset (this device)',
+      holdingLabel: 'Keep holding...',
+      onConfirm: () => { doReset(); },
+    });
+  }
+
+  function syncSettings(){
+    if (!settingsBtn || !settingsPanel) return;
+    settingsBtn.setAttribute('aria-expanded', state.settingsOpen ? 'true' : 'false');
+    // Keep the Settings button label consistent, and add an update badge when needed.
+    syncUpdateBadge();
+    settingsPanel.style.display = state.settingsOpen ? 'block' : 'none';
+  }
+  function syncCalmBtn(){
+    if (!calmBtn) return;
+    calmBtn.setAttribute('aria-pressed', state.calmMode ? 'true' : 'false');
+    calmBtn.textContent = state.calmMode ? 'Calm: On' : 'Calm: Off';
+  }
+  function syncDimBtn(){
+    if (!dimBtn) return;
+    dimBtn.setAttribute('aria-pressed', state.dimMode ? 'true' : 'false');
+    dimBtn.textContent = state.dimMode ? 'Dim: On' : 'Dim: Off';
+  }
+  function syncBuzzBtn(){
+    if (!buzzBtn) return;
+    const locked = !!state.bedtimeMode;
+    // In Bedtime mode, keep buzzing off (less surprising at night).
+    try{
+      buzzBtn.disabled = locked;
+      buzzBtn.style.opacity = locked ? '0.65' : '1';
+      buzzBtn.style.cursor = locked ? 'default' : 'pointer';
+      buzzBtn.title = locked ? 'Bedtime keeps buzzing off' : 'Buzz on/off';
+    }catch{}
+    buzzBtn.setAttribute('aria-pressed', state.buzz ? 'true' : 'false');
+    buzzBtn.textContent = locked ? 'Buzz: Off (bedtime)' : (state.buzz ? 'Buzz: On' : 'Buzz: Off');
+  }
+  function syncDingBtn(){
+    if (!dingBtn) return;
+    const locked = !!state.bedtimeMode;
+    try{
+      dingBtn.disabled = locked;
+      dingBtn.style.opacity = locked ? '0.65' : '1';
+      dingBtn.style.cursor = locked ? 'default' : 'pointer';
+      dingBtn.title = locked ? 'Bedtime keeps sounds off' : 'Play a tiny ding when the timer finishes';
+    }catch{}
+    dingBtn.setAttribute('aria-pressed', state.ding ? 'true' : 'false');
+    dingBtn.textContent = locked ? 'Ding: Off (bedtime)' : (state.ding ? 'Ding: On' : 'Ding: Off');
+  }
+
+  function syncKeepAwakeBtn(){
+    if (!keepAwakeBtn) return;
+    // Hide on devices/browsers that do not support Wake Lock.
+    if (!(typeof navigator !== 'undefined' && navigator.wakeLock && typeof navigator.wakeLock.request === 'function')){
+      keepAwakeBtn.style.display = 'none';
+      return;
+    }
+    keepAwakeBtn.style.display = '';
+    keepAwakeBtn.setAttribute('aria-pressed', state.keepAwake ? 'true' : 'false');
+    keepAwakeBtn.textContent = state.keepAwake ? 'Screen: Awake' : 'Screen: Normal';
+  }
+  function syncBedtimeBtn(){
+    if (!bedtimeBtn) return;
+    bedtimeBtn.setAttribute('aria-pressed', state.bedtimeMode ? 'true' : 'false');
+    bedtimeBtn.textContent = state.bedtimeMode ? 'Bedtime: On' : 'Bedtime: Off';
+  }
+
+  function syncBedtimeHeaderBtn(){
+    if (!bedtimeHeaderBtn) return;
+    bedtimeHeaderBtn.setAttribute('aria-pressed', state.bedtimeMode ? 'true' : 'false');
+    bedtimeHeaderBtn.textContent = state.bedtimeMode ? '🌙 Bedtime: On' : '🌙 Bedtime';
+    // Gentle color cue, still readable in Dim mode.
+    try{
+      bedtimeHeaderBtn.style.background = state.bedtimeMode ? 'rgba(125,211,252,.18)' : '';
+      bedtimeHeaderBtn.style.borderColor = state.bedtimeMode ? 'rgba(125,211,252,.45)' : '';
+    }catch{}
+  }
+  function syncReadAloudBtn(){
+    if (!readAloudBtn) return;
+    // Hide if not supported on this device.
+    if (!('speechSynthesis' in window)){
+      readAloudBtn.style.display = 'none';
+      return;
+    }
+    const locked = !!state.bedtimeMode;
+    // In Bedtime mode, keep voice off (helps everyone sleep).
+    try{
+      readAloudBtn.disabled = locked;
+      readAloudBtn.style.opacity = locked ? '0.65' : '1';
+      readAloudBtn.style.cursor = locked ? 'default' : 'pointer';
+      readAloudBtn.title = locked ? 'Bedtime keeps voice off' : 'Read the exercise out loud';
+    }catch{}
+    readAloudBtn.setAttribute('aria-pressed', state.readAloud ? 'true' : 'false');
+    readAloudBtn.textContent = locked ? 'Read: Off (bedtime)' : (state.readAloud ? 'Read: On' : 'Read: Off');
+  }
+  function syncBigTextBtn(){
+    if (!bigTextBtn) return;
+    bigTextBtn.setAttribute('aria-pressed', state.bigText ? 'true' : 'false');
+    bigTextBtn.textContent = state.bigText ? 'Text: Big' : 'Text: Normal';
+  }
+  if (calmBtn){
+    calmBtn.onclick = () => {
+      vib(12);
+      state.calmMode = !state.calmMode;
+      applyCalmMode();
+      syncCalmBtn();
+      save();
+    };
+  }
+  if (dimBtn){
+    dimBtn.onclick = () => {
+      vib(12);
+      state.dimMode = !state.dimMode;
+      applyDimMode();
+      syncDimBtn();
+      save();
+    };
+  }
+  if (buzzBtn){
+    buzzBtn.onclick = () => {
+      vib(12);
+      if (state.bedtimeMode){
+        showMessage('Bedtime mode keeps buzzing off. If you want buzzing, turn Bedtime off in Settings.', 'OK', 'Bedtime');
+        return;
+      }
+      state.buzz = !state.buzz;
+      syncBuzzBtn();
+      save();
+    };
+  }
+
+  if (keepAwakeBtn){
+    keepAwakeBtn.onclick = async () => {
+      vib(12);
+      // If Wake Lock is not supported, just hide the button.
+      if (!(typeof navigator !== 'undefined' && navigator.wakeLock && typeof navigator.wakeLock.request === 'function')){
+        keepAwakeBtn.style.display = 'none';
+        return;
+      }
+      state.keepAwake = !state.keepAwake;
+      syncKeepAwakeBtn();
+      save();
+      // If a timer is currently running, apply immediately.
+      try{
+        if (state.keepAwake && state.step === 'exercise' && state.running) await requestWakeLock();
+        if (!state.keepAwake) releaseWakeLock();
+      }catch{}
+    };
+  }
+  if (dingBtn){
+    dingBtn.onclick = () => {
+      vib(12);
+      if (state.bedtimeMode){
+        showMessage('Bedtime mode keeps sounds off. If you want the ding, turn Bedtime off in Settings.', 'OK', 'Bedtime');
+        return;
+      }
+      state.ding = !state.ding;
+      syncDingBtn();
+      save();
+      if (state.ding) ding();
+    };
+  }
+  if (bedtimeBtn){
+    bedtimeBtn.onclick = () => {
+      vib(12);
+      setBedtimeMode(!state.bedtimeMode);
+    };
+  }
+
+  function setBedtimeMode(on){
+    state.bedtimeMode = !!on;
+
+    // Bedtime mode is a simple preset.
+    // On: dim + calm, buzzing off, read-aloud off.
+    // Off: restore prior settings if we saved them.
+    if (state.bedtimeMode){
+      state.bedtimePrev = {
+        dimMode: state.dimMode,
+        calmMode: state.calmMode,
+        buzz: state.buzz,
+        ding: state.ding,
+        readAloud: state.readAloud,
+        bigText: state.bigText,
+      };
+      state.dimMode = true;
+      state.calmMode = true;
+      state.buzz = false;
+      state.ding = false;
+      state.readAloud = false;
+      stopSpeech();
+
+      // Bedtime should feel simple: hide the big extra-tools list.
+      state.showMoreTools = false;
+    }else{
+      const p = state.bedtimePrev;
+      if (p){
+        if (typeof p.dimMode === 'boolean') state.dimMode = p.dimMode;
+        if (typeof p.calmMode === 'boolean') state.calmMode = p.calmMode;
+        if (typeof p.buzz === 'boolean') state.buzz = p.buzz;
+        if (typeof p.ding === 'boolean') state.ding = p.ding;
+        if (typeof p.readAloud === 'boolean') state.readAloud = p.readAloud;
+        if (typeof p.bigText === 'boolean') state.bigText = p.bigText;
+      }else{
+        state.dimMode = false;
+        state.calmMode = false;
+      }
+      state.bedtimePrev = null;
+    }
+
+    applyDimMode();
+    applyCalmMode();
+    applyBigText();
+    syncBedtimeBtn();
+    syncBedtimeHeaderBtn();
+    syncDimBtn();
+    syncCalmBtn();
+    syncBuzzBtn();
+    syncDingBtn();
+    syncReadAloudBtn();
+    syncBigTextBtn();
+    save();
+
+    if (state.step === 'exercise') renderExercise();
+  }
+
+  if (bedtimeHeaderBtn){
+    bedtimeHeaderBtn.onclick = () => {
+      vib(12);
+      setBedtimeMode(!state.bedtimeMode);
+    };
+  }
+  if (readAloudBtn){
+    readAloudBtn.onclick = () => {
+      vib(12);
+      if (state.bedtimeMode && !state.readAloud){
+        showMessage('Bedtime mode keeps voice off. If you want voice, turn Bedtime off in Settings.', 'OK', 'Bedtime');
+        return;
+      }
+      state.readAloud = !state.readAloud;
+      syncReadAloudBtn();
+      save();
+      // If we are currently on an exercise, start/stop immediately.
+      if (state.step === 'exercise'){
+        try{
+          const ex = exercises[state.exerciseId] || exercises.worried_breathe;
+          if (state.readAloud) (state.stepMode ? speakStep(ex) : speakExercise(ex));
+          else stopSpeech();
+        }catch{}
+      }
+    };
+  }
+  if (bigTextBtn){
+    bigTextBtn.onclick = () => {
+      vib(12);
+      state.bigText = !state.bigText;
+      applyBigText();
+      syncBigTextBtn();
+      save();
+    };
+  }
+
+  // Always-available help button
+  if (helpHeaderBtn){
+    helpHeaderBtn.onclick = () => {
+      vib(12);
+      try{ stopTimer(); }catch{}
+      state.elapsedMs = 0;
+      // Preserve any active plan (sequence) so returning doesn't feel "lost".
+      state.returnTo = { step: state.step || 'home', feeling: state.feeling, exerciseId: state.exerciseId, sequence: state.sequence };
+      state.step = 'helpnow';
+      render();
+    };
+  }
+
+  // Always-available quick reset (kid-safe "panic button")
+  if (resetHeaderBtn){
+    resetHeaderBtn.onclick = () => {
+      vib(12);
+      try{ stopTimer(); }catch{}
+      state.elapsedMs = 0;
+      // Preserve where we were, so Back returns naturally.
+      state.returnTo = { step: state.step || 'home', feeling: state.feeling, exerciseId: state.exerciseId, sequence: state.sequence };
+      state.sequence = null;
+      state.nextExerciseId = null;
+      state.feeling = null;
+      state.exerciseOrigin = 'home';
+      state.exerciseId = 'any_reset10';
+      state.step = 'exercise';
+      render();
+    };
+  }
+
+  if (settingsBtn){
+    settingsBtn.onclick = () => {
+      vib(12);
+      state.settingsOpen = !state.settingsOpen;
+      syncSettings();
+      save();
+      // Helpful: when opening settings, focus the first control.
+      if (state.settingsOpen) focusFirst('#readAloudBtn');
+      else focusFirst('#settingsBtn');
+    };
+  }
+
+  function syncGrownupFields(){
+    if (grownupNameInput) grownupNameInput.value = state.grownupName || '';
+    if (grownupWhereInput) grownupWhereInput.value = state.grownupWhere || '';
+  }
+  if (grownupNameInput){
+    grownupNameInput.addEventListener('input', () => {
+      state.grownupName = grownupNameInput.value || '';
+      save();
+    });
+  }
+  if (grownupWhereInput){
+    grownupWhereInput.addEventListener('input', () => {
+      state.grownupWhere = grownupWhereInput.value || '';
+      save();
+    });
+  }
+
+  // Favorites buttons
+  const fav1 = $('#fav1');
+  const fav2 = $('#fav2');
+  const fav3 = $('#fav3');
+  if (fav1) fav1.onclick = () => { vib(12); cycleFavorite(0); };
+  if (fav2) fav2.onclick = () => { vib(12); cycleFavorite(1); };
+  if (fav3) fav3.onclick = () => { vib(12); cycleFavorite(2); };
+
+  // Service worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        // If a new service worker is waiting, show an Update button.
+        try{ if (reg && reg.waiting) markUpdateReady(reg); }catch{}
+        try{
+          reg?.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', () => {
+              // When the new SW is installed and waiting, let the kid (or grownup)
+              // tap Update in Settings. Avoid surprise reloads.
+              if (nw.state === 'installed' && navigator.serviceWorker.controller){
+                markUpdateReady(reg);
+              }
+            });
+          });
+        }catch{}
+      });
+    });
+  }
+
+  // Update flow (kid-safe, grownup-friendly): show an Update button in Settings.
+  let updateReg = null;
+
+  function isUpdateAvailable(){
+    try{
+      const b = $('#updateBtn');
+      return !!(b && b.style && b.style.display !== 'none');
+    }catch{ return false; }
+  }
+
+  function syncUpdateBadge(){
+    // Gentle cue for grownups: if an update is ready, mention it right on the Settings button.
+    // (No popups, no auto-reload.)
+    try{
+      if (!settingsBtn) return;
+      const open = !!state.settingsOpen;
+      const base = open ? 'Settings: On' : 'Settings';
+      settingsBtn.textContent = isUpdateAvailable() ? `${base} (Update)` : base;
+    }catch{}
+  }
+
+  function markUpdateReady(reg){
+    updateReg = reg;
+    try{
+      const b = $('#updateBtn');
+      if (b){ b.style.display = 'inline-block'; }
+    }catch{}
+    syncUpdateBadge();
+  }
+
+  // Create the Update button next to Reset in settings.
+  const updateBtn = document.createElement('button');
+  updateBtn.className = 'pill';
+  updateBtn.id = 'updateBtn';
+  updateBtn.textContent = 'Update';
+  updateBtn.title = 'Load the newest version of Calm Kit';
+  updateBtn.style.display = 'none';
+  try{ settingsPanel?.querySelector('.row')?.appendChild(updateBtn); }catch{}
+
+  if (updateBtn){
+    updateBtn.onclick = async () => {
+      vib(12);
+      try{
+        const reg = updateReg || (await navigator.serviceWorker.getRegistration());
+        const w = reg?.waiting;
+        if (!w){
+          updateBtn.style.display = 'none';
+          syncUpdateBadge();
+          await showMessage('You already have the newest version.', 'OK', 'Up to date');
+          return;
+        }
+
+        const ok = await askConfirm('Update Calm Kit now?', 'Update', 'Not now', 'Update');
+        if (!ok) return;
+
+        // Ask the waiting SW to activate.
+        w.postMessage({ type: 'SKIP_WAITING' });
+
+        // Reload once the new SW takes control.
+        let reloaded = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (reloaded) return;
+          reloaded = true;
+          window.location.reload();
+        });
+
+        // Safety fallback: if controllerchange doesn't fire, still reload.
+        setTimeout(() => { if (!reloaded) window.location.reload(); }, 1500);
+      }catch{
+        await showMessage('Update failed. Try closing and reopening the app.', 'OK', 'Update');
+      }
+    };
+  }
+
+  // Test Voice button (kid-safe): lets you hear Read-aloud before turning it on.
+  const testVoiceBtn = document.createElement('button');
+  testVoiceBtn.className = 'pill';
+  testVoiceBtn.id = 'testVoiceBtn';
+  testVoiceBtn.textContent = 'Test voice';
+  testVoiceBtn.title = 'Hear a quick sample of the read-aloud voice';
+  try{ settingsPanel?.querySelector('.row')?.appendChild(testVoiceBtn); }catch{}
+  if (testVoiceBtn){
+    if (!('speechSynthesis' in window)){
+      testVoiceBtn.style.display = 'none';
+    }else{
+      testVoiceBtn.onclick = () => {
+        vib(12);
+        forceSpeakText('Hi. This is Calm Kit. Let\'s do one slow breath. Breathe in... and breathe out slower.');
+      };
+    }
+  }
+
+  // If the app is backgrounded, pause timers and stop read-aloud.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden){
+      try{
+        const wasRunning = !!state.running;
+        pauseTimer();
+        // If the timer was running, make the UI reflect the pause.
+        if (wasRunning){
+          const toggleBtn = $('#toggle');
+          if (toggleBtn) toggleBtn.textContent = 'Resume';
+          const cd = $('#countdown');
+          if (cd) cd.textContent = 'Paused';
+          const bt = $('#buddyText');
+          if (bt) bt.textContent = 'Paused';
+        }
+      }catch{}
+      try{ stopSpeech(); }catch{}
+    }
+  });
+
+  // Basic install prompt support (mostly Android)
+  let deferredPrompt = null;
+  const installBtn = $('#installBtn');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (installBtn) installBtn.style.display = 'inline-block';
+  });
+  installBtn?.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    if (installBtn) installBtn.style.display = 'none';
+  });
+
+  load();
+  // If Bedtime was already on (like after a restart), re-apply the preset.
+  // This keeps the toggles consistent and avoids surprises.
+  applyBedtimePresetIfNeeded();
+  applyCalmMode();
+  applyDimMode();
+  applyBigText();
+  syncStickerPill();
+  syncNetPill();
+  syncCalmBtn();
+  syncDimBtn();
+  syncBuzzBtn();
+  syncDingBtn();
+  syncKeepAwakeBtn();
+  syncBedtimeBtn();
+  syncBedtimeHeaderBtn();
+  syncReadAloudBtn();
+  syncBigTextBtn();
+  syncSettings();
+  syncGrownupFields();
+  syncFavoriteBtns();
+  render();
+
+  // Network indicator
+  try{
+    window.addEventListener('online', () => syncNetPill());
+    window.addEventListener('offline', () => syncNetPill());
+  }catch{}
+</script>
+</body>
+</html>
